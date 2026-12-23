@@ -33,7 +33,7 @@
   const LS = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }};
   let sb = null, uid = null, userEmail = '', rows = new Map();
   const listeners = new Set();
-  const emit = () => { const docs = [...rows].map(([id, data]) => ({id, data: () => data})); listeners.forEach(f => { try { f({docs}); } catch (e) { console.error('render', e); } }); };
+  const emit = () => { try { window.dispatchEvent(new Event('levelup-data')); } catch (e) {} const docs = [...rows].map(([id, data]) => ({id, data: () => data})); listeners.forEach(f => { try { f({docs}); } catch (e) { console.error('render', e); } }); };
   function reportErr(what, e){
     console.error(what, e);
     let b = document.getElementById('lu-err');
@@ -112,6 +112,7 @@
     let {data: {session}} = await sb.auth.getSession();
     if (!session) session = await authUi();
     uid = session.user.id; userEmail = session.user.email || '';
+    window.__levelup = {sb, uid};
     window.__levelupToken = async () => { try { const {data: {session: s}} = await sb.auth.getSession(); return s ? s.access_token : ''; } catch (e) { return ''; } };
     // flytta befintlig data från enheten till kontot (en gång)
     try {

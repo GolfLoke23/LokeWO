@@ -77,3 +77,7 @@ Bara inloggade användare får chatta, max 40 meddelanden per timme och person.
 
 Nästa steg är att lägga en server bakom (Supabase/Firebase) för konto, synk mellan enheter och push,
 eller att paketera appen med Capacitor för App Store och Google Play. Säg till så bygger vi det.
+
+## Tävlingsfliken (Framsteg → 🏆 Tävla)
+Kör `supabase-tavling.sql` en gång i Supabase (SQL Editor → New query → Run). Sedan skapar en person en lagkod och de andra skriver in den.
+Bara namn, antal träningsdagar och medaljer delas. Aldrig vikter, övningar eller anteckningar.

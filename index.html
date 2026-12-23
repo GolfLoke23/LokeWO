@@ -299,7 +299,7 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
   </section>
 
   <section id="v-goals" hidden>
-    <div class="seg" style="margin-bottom:12px"><button data-go="prog" aria-pressed="false">Översikt</button><button data-go="goals" aria-pressed="true">Mål</button></div>
+    <div class="seg" style="margin-bottom:12px"><button data-go="prog" aria-pressed="false">Översikt</button><button data-go="goals" aria-pressed="true">Mål</button><button data-go="comp" aria-pressed="false">🏆 Tävla</button></div>
     <div class="seg s3" id="gl-tabs" style="margin-bottom:12px">
       <button data-h="week" aria-pressed="true">Veckomål</button>
       <button data-h="month" aria-pressed="false">Månadsmål</button>
@@ -417,8 +417,13 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
     <div id="l-list"></div>
   </section>
 
+  <section id="v-comp" hidden>
+    <div class="seg" style="margin-bottom:12px"><button data-go="prog" aria-pressed="false">Översikt</button><button data-go="goals" aria-pressed="false">Mål</button><button data-go="comp" aria-pressed="true">🏆 Tävla</button></div>
+    <div id="comp-body"></div>
+  </section>
+
   <section id="v-prog" hidden>
-    <div class="seg" style="margin-bottom:4px"><button data-go="prog" aria-pressed="true">Översikt</button><button data-go="goals" aria-pressed="false">Mål</button></div>
+    <div class="seg" style="margin-bottom:4px"><button data-go="prog" aria-pressed="true">Översikt</button><button data-go="goals" aria-pressed="false">Mål</button><button data-go="comp" aria-pressed="false">🏆 Tävla</button></div>
     <h2 style="margin-top:12px">Muskelmedaljer</h2>
     <div id="mm-body"></div>
     <h2>Träningsdagar</h2>
@@ -530,7 +535,7 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
 <script>
 const $ = s => document.querySelector(s);
 const CATS = ['Skola','Plugg','Golf','Träning','Annat'];
-const TITLES = {today:'Idag', cal:'Kalender', pass:'Annan träning', gym:'Träning', habits:'Vanor', goals:'Mål', log:'Dagbok', prog:'Framsteg'};
+const TITLES = {today:'Idag', cal:'Kalender', pass:'Annan träning', gym:'Träning', habits:'Vanor', goals:'Mål', log:'Dagbok', prog:'Framsteg', comp:'Tävla'};
 const KEY = 'traningsdagbok-v1';
 let entries = [], store = null, ready = false;
 let tab = 'today', pEx = '', pMetric = 'kg', lCat = 'Skola', oMetric = 'n';
@@ -2228,15 +2233,15 @@ function renderTrainDays(){
 
 /* ---------- flikar & render ---------- */
 function setTab(t){
-  tab = t;
-  ['today','cal','pass','gym','habits','goals','log','prog'].forEach(k => $('#v-'+k).hidden = (k !== t));
-  document.querySelectorAll('nav button').forEach(b => { if (b.dataset.tab === (t === 'pass' ? 'gym' : t === 'log' ? 'habits' : t === 'goals' ? 'prog' : t)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  tab = t; if (t === 'comp' && window.__compEnter) window.__compEnter();
+  ['today','cal','pass','gym','habits','goals','log','prog','comp'].forEach(k => $('#v-'+k).hidden = (k !== t));
+  document.querySelectorAll('nav button').forEach(b => { if (b.dataset.tab === (t === 'pass' ? 'gym' : t === 'log' ? 'habits' : t === 'goals' || t === 'comp' ? 'prog' : t)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#title').textContent = TITLES[t];
   $('#ev-fab').hidden = t !== 'cal';
   render();
 }
 function render(){
-  if (tab === 'today') renderToday(); else if (tab === 'habits') renderHabits(); else if (tab === 'goals') renderGoalsTab(); else if (tab === 'cal') renderCal(); else if (tab === 'pass') renderPass(); else if (tab === 'gym') renderGym(); else if (tab === 'log') renderLog(); else renderProg();
+  if (tab === 'today') renderToday(); else if (tab === 'habits') renderHabits(); else if (tab === 'goals') renderGoalsTab(); else if (tab === 'cal') renderCal(); else if (tab === 'pass') renderPass(); else if (tab === 'gym') renderGym(); else if (tab === 'log') renderLog(); else if (tab === 'comp') { if (!window.renderComp) { $('#comp-body').textContent = 'Tävling finns bara i den inloggade appen.'; } else { renderComp(); } } else renderProg();
 }
 
 /* ---------- start ---------- */
@@ -2333,6 +2338,7 @@ function start(d){
 })();
 </script>
 <script src="coach.js"></script>
+<script src="compete.js"></script>
 <script src="chat.js"></script>
 </body>
 </html>
