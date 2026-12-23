@@ -64,7 +64,7 @@
         return h('div', {style:'margin-top:12px'},
           h('div', {class:'mt', style:'display:flex;justify-content:space-between;gap:8px;font-size:16px'},
             h('b', {style: me ? 'color:var(--accent)' : ''}, x.rank + '. ' + esc(x.r.display_name) + (me ? ' (du)' : '') + crown), h('span', {style:'font-weight:700'}, x.v + ' ' + (unit === 'dagar' && x.v === 1 ? 'dag' : unit))),
-          h('div', {class:'mb', style:'height:9px;border-radius:6px;background:#1b2036;margin:5px 0 3px;overflow:hidden'}, h('i', {style:'display:block;height:100%;border-radius:6px;width:' + Math.max(3, Math.round(x.v / max * 100)) + '%;background:linear-gradient(90deg,' + (me ? '#19f2a1,#35c8ff' : '#6f7bb0,#9aa6d6') + ')'})),
+          h('div', {class:'mb', style:'height:9px;border-radius:6px;background:#1b2036;margin:5px 0 3px;overflow:hidden'}, h('i', {style:'display:block;height:100%;border-radius:6px;width:' + Math.max(3, Math.round(x.v / max * 100)) + '%;background:linear-gradient(90deg,' + (me ? 'var(--accent),var(--accent2)' : '#6f7bb0,#9aa6d6') + ')'})),
           sub ? h('div', {class:'mini'}, sub(x.r)) : '');
       }));
   }
@@ -106,7 +106,7 @@
     const chBox = h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'ctitle'}, '🎯 Veckans utmaning'),
       h('div', {class:'mini', style:'margin-top:2px'}, doneN + ' av ' + list.length + ' har klarat den här veckan'),
       ...wk.map(x => { const T = tg(x.r), ok = x.v >= T, me2 = x.r.user_id === L.uid; return h('div', {style:'margin-top:10px'}, h('div', {style:'display:flex;justify-content:space-between'}, h('b', {style: me2 ? 'color:var(--accent)' : ''}, esc(x.r.display_name) + (me2 ? ' (du)' : '')), h('span', {}, ok ? '🏅 Klart!' : x.v + ' / ' + T + ' dagar')),
-        h('div', {style:'display:flex;gap:4px;margin-top:5px'}, ...Array.from({length: T}, (_, k) => h('i', {style:'flex:1;height:9px;border-radius:5px;background:' + (k < x.v ? (ok ? '#ffd24a' : '#19f2a1') : '#1b2036')})))); }),
+        h('div', {style:'display:flex;gap:4px;margin-top:5px'}, ...Array.from({length: T}, (_, k) => h('i', {style:'flex:1;height:9px;border-radius:5px;background:' + (k < x.v ? (ok ? '#ffd24a' : 'var(--accent)') : '#1b2036')})))); }),
       h('div', {class:'mini', style:'margin-top:12px'}, 'Ditt mål: hur många dagar vill du träna per vecka? (Bara du ändrar ditt eget.)'),
       h('div', {class:'seg', style:'margin-top:6px'}, ...[2, 3, 4, 5, 6, 7].map(n => { const b = h('button', {type:'button', 'aria-pressed':String(target === n)}, String(n)); b.addEventListener('click', async () => { try { await store.save(Object.assign({}, j, {challenge: n, challengeAt: new Date().toISOString()})); await publish(true); await fetchRows(); toast('Ditt mål: ' + n + ' dagar'); } catch (e) { toast('Kunde inte ändra: ' + (e.message || e)); } renderComp(); }); return b; })));
     const mins = ranked(list, r => valMin(r, period)), streaks = ranked(list, r => r.streak || 0);

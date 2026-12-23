@@ -16,7 +16,7 @@
       h('div', {class:'ctitle'}, '🔄 Återhämtning'),
       h('div', {style:'margin-top:6px;font-weight:600'}, tip),
       rest.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Vilar (tränade för mindre än 2 dagar sedan)'), ...rest.map(x => chip(x, '#ff9f43'))) : '',
-      ready.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Redo att tränas'), ...ready.map(x => chip(x, '#19f2a1'))) : '',
+      ready.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Redo att tränas'), ...ready.map(x => chip(x, 'var(--accent)'))) : '',
       h('div', {class:'mini', style:'margin-top:8px'}, 'Tumregel: låt en muskelgrupp vila ungefär 48 timmar mellan passen.')));
   };
 
@@ -38,7 +38,7 @@
   }
   function ensureBar() {
     if (bar) return;
-    bar = h('div', {id:'rest-bar', style:'position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-radius:16px;background:#11141f;border:1px solid #19f2a1;box-shadow:0 0 22px -4px rgba(25,242,161,.6)'},
+    bar = h('div', {id:'rest-bar', style:'position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 12px;border-radius:16px;background:#11141f;border:1px solid var(--accent);box-shadow:0 0 22px -4px rgba(var(--rgb),.6)'},
       h('b', {style:'font-size:18px'}, ''),
       h('span', {style:'display:flex;gap:6px'},
         h('button', {type:'button', onclick:() => { endAt = Math.max(Date.now(), endAt) + 15000; if (!tick) tick = setInterval(draw, 250); draw(); }}, '+15 s'),
