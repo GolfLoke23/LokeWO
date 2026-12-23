@@ -101,15 +101,14 @@
     const seg = h('div', {class:'seg', style:'margin:0 0 12px'}, ...[['week', 'Vecka'], ['month', 'Månad'], ['total', 'Totalt']].map(([k, lab]) => { const b = h('button', {type:'button', 'aria-pressed':String(period === k)}, lab); b.addEventListener('click', () => { period = k; renderComp(); }); return b; }));
     const days = ranked(list, r => val(r, period, r.user_id === L.uid)), meDays = days.find(x => x.r.user_id === L.uid), top = days[0];
     const meds = ranked(list, r => r.medal_points || 0);
-    const withCh = list.filter(r => r.challenge_at && r.challenge).sort((a, b) => String(b.challenge_at).localeCompare(String(a.challenge_at)));
-    const target = (withCh[0] && withCh[0].challenge) || 4;
-    const wk = ranked(list, r => val(r, 'week')), doneN = wk.filter(x => x.v >= target).length;
-    const chBox = h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'ctitle'}, '🎯 Veckans utmaning: träna ' + target + ' dagar'),
+    const tg = r => r.challenge || 4, target = tg(me);
+    const wk = ranked(list, r => val(r, 'week')), doneN = wk.filter(x => x.v >= tg(x.r)).length;
+    const chBox = h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'ctitle'}, '🎯 Veckans utmaning'),
       h('div', {class:'mini', style:'margin-top:2px'}, doneN + ' av ' + list.length + ' har klarat den här veckan'),
-      ...wk.map(x => { const ok = x.v >= target, me2 = x.r.user_id === L.uid; return h('div', {style:'margin-top:10px'}, h('div', {style:'display:flex;justify-content:space-between'}, h('b', {style: me2 ? 'color:var(--accent)' : ''}, esc(x.r.display_name) + (me2 ? ' (du)' : '')), h('span', {}, ok ? '🏅 Klart!' : x.v + ' / ' + target)),
-        h('div', {style:'display:flex;gap:4px;margin-top:5px'}, ...Array.from({length: target}, (_, k) => h('i', {style:'flex:1;height:9px;border-radius:5px;background:' + (k < x.v ? (ok ? '#ffd24a' : '#19f2a1') : '#1b2036')})))); }),
-      h('div', {class:'mini', style:'margin-top:12px'}, 'Ändra målet för hela laget:'),
-      h('div', {class:'seg', style:'margin-top:6px'}, ...[2, 3, 4, 5, 6, 7].map(n => { const b = h('button', {type:'button', 'aria-pressed':String(target === n)}, String(n)); b.addEventListener('click', async () => { try { await store.save(Object.assign({}, j, {challenge: n, challengeAt: new Date().toISOString()})); await publish(true); await fetchRows(); toast('Nytt mål: ' + n + ' dagar'); } catch (e) { toast('Kunde inte ändra: ' + (e.message || e)); } renderComp(); }); return b; })));
+      ...wk.map(x => { const T = tg(x.r), ok = x.v >= T, me2 = x.r.user_id === L.uid; return h('div', {style:'margin-top:10px'}, h('div', {style:'display:flex;justify-content:space-between'}, h('b', {style: me2 ? 'color:var(--accent)' : ''}, esc(x.r.display_name) + (me2 ? ' (du)' : '')), h('span', {}, ok ? '🏅 Klart!' : x.v + ' / ' + T + ' dagar')),
+        h('div', {style:'display:flex;gap:4px;margin-top:5px'}, ...Array.from({length: T}, (_, k) => h('i', {style:'flex:1;height:9px;border-radius:5px;background:' + (k < x.v ? (ok ? '#ffd24a' : '#19f2a1') : '#1b2036')})))); }),
+      h('div', {class:'mini', style:'margin-top:12px'}, 'Ditt mål: hur många dagar vill du träna per vecka? (Bara du ändrar ditt eget.)'),
+      h('div', {class:'seg', style:'margin-top:6px'}, ...[2, 3, 4, 5, 6, 7].map(n => { const b = h('button', {type:'button', 'aria-pressed':String(target === n)}, String(n)); b.addEventListener('click', async () => { try { await store.save(Object.assign({}, j, {challenge: n, challengeAt: new Date().toISOString()})); await publish(true); await fetchRows(); toast('Ditt mål: ' + n + ' dagar'); } catch (e) { toast('Kunde inte ändra: ' + (e.message || e)); } renderComp(); }); return b; })));
     const mins = ranked(list, r => valMin(r, period)), streaks = ranked(list, r => r.streak || 0);
     const bestOf = list.reduce((a, r) => (r.best_streak || 0) > (a.best_streak || 0) ? r : a, list[0]);
     let head = '';
