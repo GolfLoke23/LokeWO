@@ -22,6 +22,11 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.gdate{display:grid;gap:6px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.gdate label{font-weight:700}
+.gdate-row{display:flex;gap:8px;align-items:center}
+.gdate-row input{flex:1;min-width:0}
+.gdate-row button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -381,6 +386,7 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
     <div class="seg" style="margin-bottom:12px"><button data-go="gym" aria-pressed="true">Gym</button><button data-go="pass" aria-pressed="false">Annan träning</button></div>
     <div id="g-plan"></div>
     <div class="card" id="g-card">
+      <div class="gdate"><label for="g-date">📅 Vilken dag tränade du?</label><div class="gdate-row"><input type="date" id="g-date"><button type="button" id="g-today" class="ghost">Idag</button><button type="button" id="g-yest" class="ghost">Igår</button></div><div class="mini" id="g-datehint"></div></div>
       <div id="g-pick" style="display:grid;gap:10px">
         <input id="g-search" type="search" placeholder="Sök bland över 150 övningar…" autocomplete="off">
         <div class="gchips" id="g-groups"></div>
@@ -397,7 +403,6 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
           <div id="g-sets"></div>
           <button class="ghost" id="g-add" style="width:100%">+ Lägg till set</button>
         </div>
-        <label>Datum<input type="date" id="g-date"></label>
         <button class="primary" id="g-save">Spara övning</button>
         <button type="button" id="g-finish" hidden>🏁 Avsluta passet och se medaljer</button>
       </div>
@@ -2334,7 +2339,11 @@ function start(d){
   $('#g-save').addEventListener('click', saveGym);
   $('#g-golf').addEventListener('change', e => { store.save({id:'setting-golf', type:'setting', key:'golf', on:e.target.checked, createdAt:Date.now()}).catch(() => toast('Kunde inte spara')); });
   $('#g-finish').addEventListener('click', finishPass);
-  $('#g-date').addEventListener('change', updFinish);
+  const gdSync = () => { const v = $('#g-date').value || today(), t = today(); $('#g-datehint').textContent = v === t ? 'Idag' : v > t ? 'Obs: datumet är i framtiden' : fmtShort(v) + ' · du loggar i efterhand'; $('#g-today').setAttribute('aria-pressed', String(v === t)); $('#g-yest').setAttribute('aria-pressed', String(v === addDays(t, -1))); updFinish(); };
+  $('#g-date').addEventListener('change', gdSync);
+  $('#g-today').addEventListener('click', () => { $('#g-date').value = today(); gdSync(); });
+  $('#g-yest').addEventListener('click', () => { $('#g-date').value = addDays(today(), -1); gdSync(); });
+  gdSync();
   $('#l-save').addEventListener('click', saveLog);
   $('#p-ex').addEventListener('change', e => { pEx = e.target.value; renderProg(); });
   document.querySelectorAll('#p-metric button').forEach(b => b.addEventListener('click', () => { pMetric = b.dataset.m; renderProg(); }));
