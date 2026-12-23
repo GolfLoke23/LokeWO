@@ -384,6 +384,7 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
         <div class="gchips" id="g-groups"></div>
         <div id="g-recent"></div>
         <div class="exlist" id="g-results"></div>
+        <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="g-golf"> ⛳ Visa golfövningar (gäller bara det här kontot)</label>
       </div>
       <div id="g-chosen" hidden style="display:grid;gap:12px">
         <div class="calnav"><div><b id="g-name" style="font-size:19px"></b><div class="mini" id="g-meta"></div></div><div style="display:flex;gap:8px"><button type="button" class="star" id="g-fav" aria-label="Favorit">☆</button><button type="button" id="g-change">Byt</button></div></div>
@@ -659,7 +660,8 @@ function infoToggle(name, group){
   return {btn, panel};
 }
 const EX_FLAT = Object.keys(EX_LIB).flatMap(g => EX_LIB[g].map(x => ({name:x[0], equip:x[1], group:g})));
-const exInfo = n => EX_FLAT.find(e => exKey(e.name) === exKey(n));
+const golfOn = () => { const d = entries.find(e => e.id === 'setting-golf'); return !!(d && d.on); };
+const exInfo = n => EX_FLAT.find(e => exKey(e.name) === exKey(n) && (e.group !== 'Golf' || golfOn()));
 const favId = n => 'fav-' + exKey(n).replace(/[^a-z0-9åäö]+/g, '-');
 const favNames = () => entries.filter(e => e.type === 'fav').map(e => e.name);
 const isFav = n => entries.some(e => e.type === 'fav' && exKey(e.name) === exKey(n));
@@ -717,7 +719,7 @@ function chooseExercise(name){
 function renderResults(){
   const q = gQuery.trim().toLowerCase();
   const mine = exerciseNames().filter(n => !exInfo(n)).map(n => ({name:n, equip:'Egen övning', group:'Egna'}));
-  const pool = EX_FLAT.concat(mine);
+  const pool = EX_FLAT.filter(e => e.group !== 'Golf' || golfOn()).concat(mine);
   const list = pool.filter(e => (gGroup === 'Alla' || (gGroup === 'Favoriter' ? isFav(e.name) : e.group === gGroup)) && (!q || (e.name + ' ' + e.equip + ' ' + e.group).toLowerCase().includes(q)));
   const out = []; let cur = '';
   const favs = pool.filter(e => isFav(e.name));
@@ -748,8 +750,10 @@ function renderGymPicker(){
     $('#g-hint').textContent = (EX_NOTE[exKey(gEx)] ? EX_NOTE[exKey(gEx)] + ' ' : '') + (last ? 'Senast ' + fmtShort(last.date) + ': ' + setsText(last.sets) : 'Första gången du loggar den här övningen.');
     return;
   }
+  const gg = $('#g-golf'); if (gg) gg.checked = golfOn();
+  $('#g-search').placeholder = 'Sök bland ' + EX_FLAT.filter(e => e.group !== 'Golf' || golfOn()).length + ' övningar…';
   const hasMine = exerciseNames().some(n => !exInfo(n));
-  const groups = ['Alla', ...(favNames().length ? ['Favoriter'] : []), ...Object.keys(EX_LIB), ...(hasMine ? ['Egna'] : [])];
+  const groups = ['Alla', ...(favNames().length ? ['Favoriter'] : []), ...Object.keys(EX_LIB).filter(g => g !== 'Golf' || golfOn()), ...(hasMine ? ['Egna'] : [])];
   if (!groups.includes(gGroup)) gGroup = 'Alla';
   $('#g-groups').replaceChildren(...groups.map(g => {
     const b = h('button',{class:'chip', type:'button', 'aria-pressed':String(g === gGroup)}, g === 'Favoriter' ? '★ Favoriter' : g);
@@ -952,7 +956,7 @@ function buildPlan(sel, days){
   const musc = WZ_ORDER.filter(m => sel.has(m)), n = Math.max(1, days.length), dayList = days.length ? days : [dowNow()];
   const done = new Set(exerciseNames().map(exKey));
   const pools = {};
-  musc.forEach(m => { pools[m] = EX_FLAT.map((e, i) => ({e, i})).filter(x => musclesFor(x.e.name)[0] === m)
+  musc.forEach(m => { pools[m] = EX_FLAT.map((e, i) => ({e, i})).filter(x => (x.e.group !== 'Golf' || golfOn()) && musclesFor(x.e.name)[0] === m)
     .map(x => ({name: x.e.name, sc: (isFav(x.e.name) ? 100 : 0) + (done.has(exKey(x.e.name)) ? 50 : 0) - x.i * .01 + (x.e.group === 'Golf' ? 20 : 0)}))
     .sort((a, b) => b.sc - a.sc).map(x => x.name); });
   const groups = Array.from({length:n}, () => []);
@@ -2301,7 +2305,7 @@ function start(d){
   $('#rm-save-cal').addEventListener('click', () => saveReminder(true));
   $('#rm-time').addEventListener('input', drawRm);
   $('#g-fav').addEventListener('click', () => toggleFav(gEx));
-  $('#g-search').placeholder = 'Sök bland ' + EX_FLAT.length + ' övningar…';
+  $('#g-search').placeholder = 'Sök bland ' + EX_FLAT.filter(e => e.group !== 'Golf' || golfOn()).length + ' övningar…';
   setInterval(() => { if (tab === 'today') renderNudges(); }, 60000);
   onAutoChange();
   $('#g-search').addEventListener('input', e => { gQuery = e.target.value; renderResults(); });
@@ -2310,6 +2314,7 @@ function start(d){
   document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { const q = b.dataset.q; if (q === 'rem') { openReminders(); return; } setTab(q); if (q === 'cal') openEvent('new', today()); window.scrollTo(0,0); }));
   $('#g-add').addEventListener('click', () => { const l = gSets[gSets.length-1] || {kg:'',reps:''}; gSets.push({kg:l.kg, reps:l.reps}); drawSets(); });
   $('#g-save').addEventListener('click', saveGym);
+  $('#g-golf').addEventListener('change', e => { store.save({id:'setting-golf', type:'setting', key:'golf', on:e.target.checked, createdAt:Date.now()}).catch(() => toast('Kunde inte spara')); });
   $('#g-finish').addEventListener('click', finishPass);
   $('#g-date').addEventListener('change', updFinish);
   $('#l-save').addEventListener('click', saveLog);
