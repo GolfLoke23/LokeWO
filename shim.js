@@ -112,6 +112,7 @@
     let {data: {session}} = await sb.auth.getSession();
     if (!session) session = await authUi();
     uid = session.user.id; userEmail = session.user.email || '';
+    window.__levelupToken = async () => { try { const {data: {session: s}} = await sb.auth.getSession(); return s ? s.access_token : ''; } catch (e) { return ''; } };
     // flytta befintlig data från enheten till kontot (en gång)
     try {
       const flag = 'levelup-migrated-' + uid, local = JSON.parse(LS.get('traningsdagbok-v1') || '[]');

@@ -37,6 +37,15 @@ Appen har inloggning med e-post och lösenord. Varje person ser bara sina egna p
 3. Under **Authentication > Sign In / Providers > Email**: slå av *Confirm email* om du vill kunna skapa konto direkt.
 4. Lägg Project URL och den publika nyckeln i `config.js`.
 
+## Coach-chatt (AI)
+
+Knappen **Chatta med din coach** på Idag-sidan använder `api/chat.js`. Lägg en av nycklarna i Vercel
+(Project > Settings > Environment Variables) och gör sedan **Redeploy**:
+- `ANTHROPIC_API_KEY` – Claude, betalas per användning (console.anthropic.com).
+- `GEMINI_API_KEY` – Google Gemini, har en gratisnivå (aistudio.google.com).
+
+Bara inloggade användare får chatta, max 40 meddelanden per timme och person.
+
 ## Viktigt att veta
 
 - **Utan Supabase sparas datan på den enheten.** Med konton sparas den på ditt konto. Använd **Säkerhetskopia** längst ner på Idag-sidan: *Spara kopia* ger en fil, *Återställ från fil* läser in den igen.
