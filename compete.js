@@ -77,7 +77,7 @@
     const go = h('button', {type:'button', class:'primary'}, 'Gå med i laget');
     go.addEventListener('click', async () => {
       const n = name.value.trim(), c = code.value.trim().toUpperCase().replace(/\s+/g, '-');
-      if (!n) return toast('Skriv ditt namn'); if (!CODE_RE.test(c)) return toast('Koden ska vara 4–30 tecken: A–Z, 0–9 och bindestreck');
+      if (!n) return toast('Skriv ditt namn'); if (!CODE_RE.test(c) || c.replace(/-/g, '').length < 8) return toast('Koden ska vara minst 8 tecken (A–Z, 0–9). Tryck på Skapa ny kod.');
       go.disabled = true;
       try { await store.save({id:'setting-compete', type:'setting', key:'compete', code:c, name:n, createdAt:Date.now()}); await publish(true); await fetchRows(); toast('Du är med i laget ✓'); }
       catch (e) { toast('Kunde inte gå med: ' + (e.message || e)); await store.remove('setting-compete').catch(() => {}); }
