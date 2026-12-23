@@ -1044,6 +1044,17 @@ function wzNext(){
     wzClose(); setTab('gym');
   }
 }
+function delPassBtn(d, i){
+  let armed = false, t;
+  const b = h('button',{class:'del', type:'button', style:'margin-top:6px'}, 'Ta bort det här passet');
+  b.addEventListener('click', () => {
+    if (!armed) { armed = true; b.textContent = 'Säker? Tryck igen'; b.classList.add('armed'); t = setTimeout(() => { armed = false; b.textContent = 'Ta bort det här passet'; b.classList.remove('armed'); }, 3000); return; }
+    clearTimeout(t);
+    const rest = d.sessions.filter((_, k) => k !== i);
+    (rest.length ? store.save({id:'setting-wzplan', type:'setting', key:'wzplan', sessions:rest, createdAt:Date.now()}) : store.remove('setting-wzplan')).then(() => toast('Passet togs bort')).catch(() => toast('Kunde inte ta bort'));
+  });
+  return b;
+}
 function renderPlan(){
   const box = $('#g-plan'); if (!box) return;
   const d = planDoc(), ps = planSessionFor(d);
@@ -1056,8 +1067,8 @@ function renderPlan(){
     return h('div',{class:'wz-ex' + (ok ? ' done' : ''), style:'grid-template-columns:1fr auto auto'}, h('div',{}, h('b',{}, (ok ? '✓ ' : '') + name), h('div',{class:'mini'}, musclesFor(name)[0] || ''), inf ? inf.panel : ''), inf ? inf.btn : h('span',{}), ok ? h('span',{class:'mini'}, 'Klar') : h('button',{type:'button', class:'primary', onclick:() => chooseExercise(name)}, 'Logga'));
   });
   const title = (ps.today ? 'Dagens pass' : 'Nästa pass' + (x.day != null ? ' · ' + DAYS_SV[x.day] : '')) + ' · ' + x.focus.join(' · ');
-  const all = d.sessions.length > 1 ? h('details',{style:'margin-top:10px'}, h('summary',{class:'mini'}, 'Se hela veckoplanen (' + d.sessions.length + ' pass)'), ...d.sessions.map((y, i) => h('div',{style:'margin-top:8px'}, h('b',{}, 'Pass ' + (i + 1) + (y.day != null ? ' · ' + DAYS_SV[y.day] : '') + ' · ' + y.focus.join(' · ')), h('div',{class:'mini'}, y.ex.join(', '))))) : '';
-  box.replaceChildren(h('div',{class:'card', style:'margin-bottom:12px'}, h('div',{class:'calnav'}, h('div',{class:'ctitle'}, title + ' (' + n + '/' + x.ex.length + ')'), h('button',{type:'button', onclick:wzStart}, 'Bygg om')), h('div',{style:'margin-top:8px'}, ...rows), n === x.ex.length && ps.today ? h('div',{class:'mini'}, '🎉 Alla övningar klara! Tryck på Avsluta passet längre ner för att se dina medaljer.') : '', all));
+  const all = d.sessions.length > 1 ? h('details',{style:'margin-top:10px'}, h('summary',{class:'mini'}, 'Se hela veckoplanen (' + d.sessions.length + ' pass)'), ...d.sessions.map((y, i) => h('div',{style:'margin-top:8px'}, h('b',{}, 'Pass ' + (i + 1) + (y.day != null ? ' · ' + DAYS_SV[y.day] : '') + ' · ' + y.focus.join(' · ')), h('div',{class:'mini'}, y.ex.join(', ')), delPassBtn(d, i)))) : '';
+  box.replaceChildren(h('div',{class:'card', style:'margin-bottom:12px'}, h('div',{class:'calnav'}, h('div',{class:'ctitle'}, title + ' (' + n + '/' + x.ex.length + ')'), h('button',{type:'button', onclick:wzStart}, 'Bygg om')), h('div',{style:'margin-top:8px'}, ...rows), n === x.ex.length && ps.today ? h('div',{class:'mini'}, '🎉 Alla övningar klara! Tryck på Avsluta passet längre ner för att se dina medaljer.') : '', all, h('div',{style:'margin-top:10px'}, delBtn('setting-wzplan'))));
 }
 function saveGym(){
   const exercise = gEx.trim();

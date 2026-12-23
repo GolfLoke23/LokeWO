@@ -7,10 +7,14 @@
   const CODE_RE = /^[A-Z0-9-]{4,30}$/;
 
   function myStats() {
-    const t = today(), ws = mondayOf(t), ym = t.slice(0, 7), keys = Object.keys(trainingMap());
+    const t = today(), ws = mondayOf(t), ym = t.slice(0, 7), tm = trainingMap(), keys = Object.keys(tm).sort();
+    const sum = f => keys.filter(f).reduce((a, d) => a + (tm[d].mins || 0), 0);
+    const set = new Set(keys); let bestS = 0, run = 0, prev = null;
+    keys.forEach(d => { run = prev && addDays(prev, 1) === d ? run + 1 : 1; if (run > bestS) bestS = run; prev = d; });
+    let cur = 0, c = set.has(t) ? t : addDays(t, -1); while (set.has(c)) { cur++; c = addDays(c, -1); }
     const best = muscleBest(gymEntries()), counts = [0, 0, 0, 0, 0, 0]; let pts = 0;
     MUSCLES.forEach(m => { const l = medalLevel(m, scoreOf(best, m)); if (l >= 0) { counts[l]++; pts += l + 1; } });
-    return {week_key: ws, month_key: ym, week_days: keys.filter(d => d >= ws && d <= addDays(ws, 6)).length, month_days: keys.filter(d => d.startsWith(ym)).length, total_days: keys.length, medal_points: pts, medal_counts: counts};
+    return {week_key: ws, month_key: ym, week_days: keys.filter(d => d >= ws && d <= addDays(ws, 6)).length, month_days: keys.filter(d => d.startsWith(ym)).length, total_days: keys.length, streak: cur, best_streak: bestS, week_mins: Math.round(sum(d => d >= ws && d <= addDays(ws, 6))), month_mins: Math.round(sum(d => d.startsWith(ym))), total_mins: Math.round(sum(() => true)), medal_points: pts, medal_counts: counts};
   }
   async function publish(force) {
     const j = joined(), L = lv(); if (!j || !L) return;
@@ -38,6 +42,13 @@
     if (p === 'month') return r.month_key === ym ? r.month_days : 0;
     return r.total_days;
   };
+  const valMin = (r, p) => {
+    const t = today(), ws = mondayOf(t), ym = t.slice(0, 7);
+    if (p === 'week') return r.week_key === ws ? (r.week_mins || 0) : 0;
+    if (p === 'month') return r.month_key === ym ? (r.month_mins || 0) : 0;
+    return r.total_mins || 0;
+  };
+  const fmtM = m => m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min';
   function ranked(list, f) {
     const s = list.slice().sort((a, b) => f(b) - f(a) || String(a.display_name).localeCompare(b.display_name, 'sv'));
     let rank = 0, prev = null;
@@ -90,6 +101,8 @@
     const seg = h('div', {class:'seg', style:'margin:0 0 12px'}, ...[['week', 'Vecka'], ['month', 'Månad'], ['total', 'Totalt']].map(([k, lab]) => { const b = h('button', {type:'button', 'aria-pressed':String(period === k)}, lab); b.addEventListener('click', () => { period = k; renderComp(); }); return b; }));
     const days = ranked(list, r => val(r, period, r.user_id === L.uid)), meDays = days.find(x => x.r.user_id === L.uid), top = days[0];
     const meds = ranked(list, r => r.medal_points || 0);
+    const mins = ranked(list, r => valMin(r, period)), streaks = ranked(list, r => r.streak || 0);
+    const bestOf = list.reduce((a, r) => (r.best_streak || 0) > (a.best_streak || 0) ? r : a, list[0]);
     let head = '';
     if (list.length < 2) head = 'Du är ensam i laget än. Skicka koden till någon så att ni kan tävla.';
     else if (meDays.rank === 1 && days.filter(x => x.v === top.v).length === 1) head = 'Du leder! 👑';
@@ -102,6 +115,8 @@
       h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'calnav'}, h('div', {}, h('div', {class:'ctitle'}, 'Lag ' + j.code), h('div', {class:'mini'}, 'Du heter ' + esc(j.name) + ' · ' + list.length + (list.length === 1 ? ' medlem' : ' medlemmar'))), h('div', {style:'display:flex;gap:8px'}, ref, codeBtn)), h('div', {style:'margin-top:10px;font-weight:600'}, head)),
       seg, board('Träningsdagar ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), days, 'dagar', null, L.uid),
       board('Medaljer', meds, 'poäng', r => medalStr(r.medal_counts), L.uid),
+      mins.some(x => x.v > 0) ? board('Träningstid ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), mins, 'min', r => valMin(r, period) >= 60 ? '≈ ' + fmtM(valMin(r, period)) : '', L.uid) : '',
+      board('Serie: dagar i rad 🔥', streaks, 'dagar', r => 'Längsta serien: ' + (r.best_streak || 0) + ' ' + ((r.best_streak || 0) === 1 ? 'dag' : 'dagar'), L.uid),
       h('div', {class:'mini', style:'margin:4px 2px 12px'}, 'Medaljpoäng: Trä 1, Brons 2, Silver 3, Guld 4, Platina 5, Diamant 6 per muskel. Bara antal dagar och medaljer delas, aldrig vikter eller övningar.'),
       msg ? h('div', {class:'mini', style:'color:#ff8da1'}, msg) : '', leave);
     if (!loaded && !busy) { busy = true; refresh().finally(() => { busy = false; }); }

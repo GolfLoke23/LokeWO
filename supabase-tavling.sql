@@ -40,3 +40,10 @@ create policy "ändra egen" on public.stats for update to authenticated
 drop policy if exists "ta bort egen" on public.stats;
 create policy "ta bort egen" on public.stats for delete to authenticated
   using (user_id = auth.uid());
+
+-- Fler tävlingsmått (bara siffror: serie och träningstid). Går bra att köra flera gånger.
+alter table public.stats add column if not exists streak int not null default 0;
+alter table public.stats add column if not exists best_streak int not null default 0;
+alter table public.stats add column if not exists week_mins int not null default 0;
+alter table public.stats add column if not exists month_mins int not null default 0;
+alter table public.stats add column if not exists total_mins int not null default 0;
