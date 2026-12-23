@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script src="config.js"></script>
 <script src="shim.js"></script>
 <meta name="claude:search" content="LEVEL UP är en personlig app för träning, vanor och mål. Man loggar pass och övningar, bockar av dagliga vanor, sätter vecko-, månads- och årsmål, planerar händelser i en kalender med vecko- och månadsvy och får veckosammanfattning och AI-coachning. Mobilvänlig med flikar längst ner. Liknar en träningsdagbok kombinerad med en kalender och vanetracker.">
 <style>
@@ -563,6 +564,7 @@ function useLocal(){
   ready = true; render();
 }
 async function initStore(){
+  if (window.__authReady) { try { await window.__authReady; } catch (e) {} }
   const timeout = new Promise(r => setTimeout(()=>r(null), 10000));
   let db = null, user = null;
   try{

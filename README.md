@@ -29,10 +29,17 @@ Alternativ utan Vercel: **GitHub Pages** (Settings > Pages > Deploy from branch 
 - iPhone: öppna adressen i Safari > Dela > **Lägg till på hemskärmen**.
 - Android: öppna i Chrome > menyn > **Installera app**.
 
+## Konton och inloggning (Supabase)
+
+Appen har inloggning med e-post och lösenord. Varje person ser bara sina egna pass och mål.
+1. Skapa ett gratis projekt på supabase.com.
+2. Kör texten i `supabase.sql` i **SQL Editor**.
+3. Under **Authentication > Sign In / Providers > Email**: slå av *Confirm email* om du vill kunna skapa konto direkt.
+4. Lägg Project URL och den publika nyckeln i `config.js`.
+
 ## Viktigt att veta
 
-- **Datan sparas på den enheten**, i webbläsaren. Den följer inte med mellan telefon och dator.
-  Använd **Säkerhetskopia** längst ner på Idag-sidan: *Spara kopia* ger en fil, *Återställ från fil* läser in den igen.
+- **Utan Supabase sparas datan på den enheten.** Med konton sparas den på ditt konto. Använd **Säkerhetskopia** längst ner på Idag-sidan: *Spara kopia* ger en fil, *Återställ från fil* läser in den igen.
   Rensar du webbläsarens data försvinner allt som inte är kopierat.
 - **Påminnelser:** en webbapp kan inte skicka riktiga push-notiser utan egen server. Appen visar påminnelser
   när den är öppen, och kalenderhändelser kan exporteras som .ics-fil till telefonens kalender (du godkänner själv).

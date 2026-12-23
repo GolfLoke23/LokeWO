@@ -18,8 +18,106 @@
       return (await r.json()).data;
     }
   };
+
+  /* ---------- Konton och moln-synk via Supabase (slås på i config.js) ---------- */
+  const CFG = window.LEVELUP_SUPABASE || {};
+  const ENABLED = !!(CFG.url && CFG.key);
+  const LS = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }};
+  let sb = null, uid = null, userEmail = '', rows = new Map();
+  const listeners = new Set();
+  const emit = () => { const docs = [...rows].map(([id, data]) => ({id, data: () => data})); listeners.forEach(f => f({docs})); };
+  const cacheKey = () => 'levelup-cache-' + uid;
+  async function fetchAll(){
+    try {
+      let from = 0, all = [];
+      for (;;) {
+        const {data, error} = await sb.from('entries').select('id,data').range(from, from + 999);
+        if (error) throw error;
+        all = all.concat(data); if (data.length < 1000) break; from += 1000;
+      }
+      rows = new Map(all.map(r => [r.id, r.data]));
+      LS.set(cacheKey(), JSON.stringify(all));
+    } catch (e) {
+      try { rows = new Map(JSON.parse(LS.get(cacheKey()) || '[]').map(r => [r.id, r.data])); } catch (e2) {}
+    }
+    emit();
+  }
+  const dbApi = {
+    doc(path){
+      const id = String(path).split('/').pop();
+      return {
+        async set(obj){ const {error} = await sb.from('entries').upsert({user_id: uid, id, data: obj, updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'}); if (error) throw error; rows.set(id, obj); emit(); },
+        async delete(){ const {error} = await sb.from('entries').delete().eq('id', id); if (error) throw error; rows.delete(id); emit(); }
+      };
+    },
+    collection(){
+      return { onSnapshot(cb){ listeners.add(cb); if (listeners.size === 1 || rows.size === 0) fetchAll(); else emit(); return () => listeners.delete(cb); } };
+    }
+  };
+  function loadLib(){
+    return new Promise((res, rej) => {
+      if (window.supabase && window.supabase.createClient) return res();
+      const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+      sc.onload = res; sc.onerror = () => rej(new Error('lib')); document.head.appendChild(sc);
+    });
+  }
+  function authUi(msg){
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:100;background:radial-gradient(120% 60% at 50% 0%,#0f1830 0%,#080a12 60%);display:grid;place-items:center;padding:20px;color:#eaf0ff;font-family:system-ui,sans-serif';
+      box.innerHTML = '<form style="width:100%;max-width:360px;display:grid;gap:12px" autocomplete="on"><div style="text-align:center;font-size:30px;font-weight:800;letter-spacing:.04em;background:linear-gradient(90deg,#19f2a1,#35c8ff);-webkit-background-clip:text;background-clip:text;color:transparent">LEVEL UP</div><div id="au-t" style="text-align:center;color:#8c97b8">Logga in för att komma åt dina pass</div><input id="au-e" type="email" placeholder="E-post" autocomplete="email" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><input id="au-p" type="password" placeholder="Lösenord (minst 6 tecken)" autocomplete="current-password" minlength="6" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><div id="au-m" style="min-height:20px;color:#ff8da1;font-size:14px;text-align:center"></div><button id="au-b" type="submit" style="padding:16px;border-radius:30px;border:0;font-size:18px;font-weight:700;color:#04110c;background:linear-gradient(90deg,#19f2a1,#35c8ff)">Logga in</button><button id="au-s" type="button" style="background:none;border:0;color:#35c8ff;font-size:15px;padding:6px">Ny här? Skapa konto</button></form>';
+      document.body.appendChild(box);
+      let mode = 'in'; const $q = q => box.querySelector(q);
+      if (msg) $q('#au-m').textContent = msg;
+      $q('#au-s').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; $q('#au-b').textContent = mode === 'in' ? 'Logga in' : 'Skapa konto'; $q('#au-s').textContent = mode === 'in' ? 'Ny här? Skapa konto' : 'Har du redan konto? Logga in'; $q('#au-t').textContent = mode === 'in' ? 'Logga in för att komma åt dina pass' : 'Skapa ett konto, så får du din egen app'; $q('#au-p').autocomplete = mode === 'in' ? 'current-password' : 'new-password'; $q('#au-m').textContent = ''; };
+      box.querySelector('form').onsubmit = async ev => {
+        ev.preventDefault(); const em = $q('#au-e').value.trim(), pw = $q('#au-p').value, m = $q('#au-m'), b = $q('#au-b');
+        b.disabled = true; m.style.color = '#8c97b8'; m.textContent = 'Ett ögonblick…';
+        try {
+          const r = mode === 'in' ? await sb.auth.signInWithPassword({email: em, password: pw}) : await sb.auth.signUp({email: em, password: pw});
+          if (r.error) throw r.error;
+          if (!r.data.session) { m.textContent = 'Kolla din e-post och bekräfta kontot, logga sedan in.'; b.disabled = false; return; }
+          box.remove(); resolve(r.data.session);
+        } catch (e) {
+          m.style.color = '#ff8da1';
+          const t = String(e.message || e);
+          m.textContent = /invalid login/i.test(t) ? 'Fel e-post eller lösenord.' : /registered|already/i.test(t) ? 'Det finns redan ett konto med den e-posten. Logga in.' : /password/i.test(t) ? 'Lösenordet måste vara minst 6 tecken.' : 'Det gick inte: ' + t;
+          b.disabled = false;
+        }
+      };
+    });
+  }
+  async function startAuth(){
+    for (;;) {
+      try { await loadLib(); break; }
+      catch (e) { await new Promise(r => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:100;background:#080a12;color:#eaf0ff;display:grid;place-items:center;text-align:center;padding:24px;font-family:system-ui'; d.innerHTML = '<div>Ingen anslutning.<br><br><button style="padding:14px 24px;border-radius:24px;border:0;font-size:17px;font-weight:700">Försök igen</button></div>'; d.querySelector('button').onclick = () => { d.remove(); r(); }; document.body.appendChild(d); }); }
+    }
+    if (!document.body) await new Promise(r => document.addEventListener('DOMContentLoaded', r));
+    sb = window.supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true}});
+    let {data: {session}} = await sb.auth.getSession();
+    if (!session) session = await authUi();
+    uid = session.user.id; userEmail = session.user.email || '';
+    // flytta befintlig data från enheten till kontot (en gång)
+    try {
+      const flag = 'levelup-migrated-' + uid, local = JSON.parse(LS.get('traningsdagbok-v1') || '[]');
+      if (!LS.get(flag) && Array.isArray(local) && local.length) {
+        const {data: ex} = await sb.from('entries').select('id').limit(1);
+        if (!(ex && ex.length) && confirm('Hittade ' + local.length + ' poster sparade på den här enheten. Flytta dem till ditt konto?')) {
+          for (let i = 0; i < local.length; i += 200) await sb.from('entries').upsert(local.slice(i, i + 200).filter(x => x && x.id).map(x => ({user_id: uid, id: String(x.id), data: x})), {onConflict: 'user_id,id'});
+        }
+        LS.set(flag, '1');
+      }
+    } catch (e) {}
+    let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { if (listeners.size) fetchAll(); }, 400); };
+    try { sb.channel('entries-' + uid).on('postgres_changes', {event: '*', schema: 'public', table: 'entries'}, again).subscribe(); } catch (e) {}
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  }
+  if (ENABLED) window.__authReady = startAuth();
   window.claude = {
     use(name) {
+      if (ENABLED && name === 'db') return window.__authReady.then(() => dbApi);
+      if (ENABLED && name === 'user') return window.__authReady.then(() => ({id: async () => uid}));
       if (name === 'downloads') return Promise.resolve({save: blobSave});
       if (name === 'sample') return aiProbe().then(ok => ok ? sample : null);
       return Promise.resolve(null);
@@ -30,7 +128,7 @@
   window.addEventListener('load', () => {
     const host = document.getElementById('v-today'); if (!host) return;
     const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.innerHTML = '<div class="ctitle">Säkerhetskopia</div><div class="mini" style="margin:4px 0 10px">All din data sparas på den här enheten. Spara en kopia ibland, och använd den för att flytta till en ny telefon.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bk-out">Spara kopia</button><button type="button" id="bk-in">Återställ från fil</button></div><input type="file" id="bk-file" accept="application/json,.json" hidden>';
+    card.innerHTML = '<div class="ctitle">' + (ENABLED ? 'Konto och säkerhetskopia' : 'Säkerhetskopia') + '</div><div class="mini" style="margin:4px 0 10px">' + (ENABLED ? 'Inloggad som ' + userEmail + '. Din data sparas på ditt konto och finns på alla enheter du loggar in på. Du kan också spara en kopia som fil.' : 'All din data sparas på den här enheten. Spara en kopia ibland, och använd den för att flytta till en ny telefon.') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bk-out">Spara kopia</button><button type="button" id="bk-in">Återställ från fil</button>' + (ENABLED ? '<button type="button" id="bk-lo">Logga ut</button>' : '') + '</div><input type="file" id="bk-file" accept="application/json,.json" hidden>';
     host.appendChild(card);
     card.querySelector('#bk-out').onclick = () => {
       const d = new Date().toISOString().slice(0, 10);
@@ -38,6 +136,7 @@
       const a = document.createElement('a'); a.href = url; a.download = 'levelup-kopia-' + d + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
       toast('Kopian är sparad ✓');
     };
+    if (ENABLED) card.querySelector('#bk-lo').onclick = () => sb.auth.signOut();
     card.querySelector('#bk-in').onclick = () => card.querySelector('#bk-file').click();
     card.querySelector('#bk-file').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
