@@ -37,7 +37,11 @@ Appen har inloggning med e-post och lösenord. Varje person ser bara sina egna p
 3. Under **Authentication > Sign In / Providers > Email**: slå av *Confirm email* om du vill kunna skapa konto direkt.
 4. Lägg Project URL och den publika nyckeln i `config.js`.
 
-## Coach-chatt (AI)
+## Coach-chatt
+
+Chatten fungerar alltid. Utan AI-nyckel svarar en inbyggd coach (`coach.js`) utifrån din egen data i appen. Lägger du in en nyckel (nedan) får du en riktig AI som kan föra fria samtal.
+
+### Valfritt: riktig AI
 
 Knappen **Chatta med din coach** på Idag-sidan använder `api/chat.js`. Lägg en av nycklarna i Vercel
 (Project > Settings > Environment Variables) och gör sedan **Redeploy**:

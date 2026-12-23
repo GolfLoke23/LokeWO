@@ -11,8 +11,8 @@
     + '.ch-bar{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line);background:var(--bg)}'
     + '.ch-bar textarea{flex:1;min-height:46px;max-height:130px;resize:none;border-radius:22px;padding:12px 16px;font-size:16px;line-height:1.3}.ch-bar button{border-radius:50%;width:46px;height:46px;padding:0;font-size:20px}'
     + '.ch-dots{display:inline-block;animation:chd 1.2s infinite}@keyframes chd{50%{opacity:.3}}';
-  let msgs = [], busy = false, box, listEl, input, loaded = false;
-  const SUG = ['Hur går det för mig den här veckan?', 'Vad borde jag träna idag?', 'Ge mig tre tips till nästa vecka'];
+  let msgs = [], busy = false, box, listEl, input, loaded = false, aiOff = false;
+  const SUG = ['Hur går det för mig den här veckan?', 'Vad borde jag träna idag?', 'Hur går det med mina mål?', 'Hur ligger jag till med medaljerna?', 'Ge mig tre tips till nästa vecka'];
 
   function fill(el, text) {
     el.replaceChildren();
@@ -42,15 +42,20 @@
     busy = true; input.value = ''; input.style.height = '';
     msgs.push({role: 'user', content: text.slice(0, 2000)}); renderAll();
     const wait = bubble('assistant', ''); wait.innerHTML = '<span class="ch-dots">Tänker …</span>';
+    const local = () => { try { return window.localCoach ? window.localCoach(text) : null; } catch (e) { return null; } };
     try {
+      if (aiOff) { const a = local(); if (a) { await new Promise(r => setTimeout(r, 350)); msgs.push({role: 'assistant', content: a}); persist(); renderAll(); busy = false; return; } }
       const tok = window.__levelupToken ? await window.__levelupToken() : '';
       let ctx = '{}'; try { ctx = JSON.stringify(coachContext()); } catch (e) {}
       const r = await fetch('api/chat', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + tok}, body: JSON.stringify({messages: msgs.slice(-14), context: ctx})});
       const j = await r.json().catch(() => ({}));
+      if (!r.ok && (r.status === 503 || r.status === 404 || r.status === 502)) { aiOff = true; const a = local(); if (a) { msgs.push({role: 'assistant', content: a}); persist(); renderAll(); busy = false; return; } }
       if (!r.ok) throw new Error(r.status === 503 ? 'AI är inte påslagen än. Lägg in en API-nyckel i Vercel.' : r.status === 401 ? 'Du behöver logga in igen.' : (j.error || 'Något gick fel (' + r.status + ')'));
       msgs.push({role: 'assistant', content: j.reply}); persist(); renderAll();
     } catch (e) {
-      msgs.pop(); renderAll(); bubble('assistant', String(e.message || e), 'err'); input.value = text;
+      const a = local();
+      if (a && !(e && /logga in/i.test(String(e.message)))) { aiOff = true; msgs.push({role: 'assistant', content: a}); persist(); renderAll(); }
+      else { msgs.pop(); renderAll(); bubble('assistant', String(e.message || e), 'err'); input.value = text; }
     }
     busy = false;
   }
