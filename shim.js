@@ -3,11 +3,19 @@
    Här svarar vi: ingen moln-databas (data sparas på enheten), filnedladdning via webbläsaren,
    och AI-coach bara om servern har en nyckel (/api/ai). */
 (function () {
-  const blobSave = ({filename, data}) => new Promise(res => {
+  /* Spara .ics: på mobil öppnas delningsmenyn (välj Kalender), annars laddas filen ned. */
+  const blobSave = async ({filename, data}) => {
+    try {
+      const file = new File([data], filename, {type: 'text/calendar'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) {
+        try { await navigator.share({files: [file], title: filename}); return; }
+        catch (e) { if (e && e.name === 'AbortError') { const er = new Error('declined'); er.code = 'declined'; throw er; } }
+      }
+    } catch (e) { if (e && e.code === 'declined') throw e; }
     const url = URL.createObjectURL(new Blob([data], {type: 'text/calendar'}));
-    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); res(); }, 500);
-  });
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.target = '_blank'; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  };
   let aiOk = null;
   const aiProbe = () => aiOk || (aiOk = fetch('api/ai', {cache: 'no-store'}).then(r => r.ok ? r.json() : {ok: false}).then(j => !!j.ok).catch(() => false));
   const sample = {
