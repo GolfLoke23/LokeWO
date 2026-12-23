@@ -291,6 +291,7 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
     <div id="t-nudges"></div>
     <div class="card" id="coach"></div>
     <h2>Idag i kalendern</h2>
+    <div id="t-rec"></div>
     <div id="t-events"></div>
     <h2>Dagens vanor</h2>
     <div id="t-habits"></div>
@@ -1077,7 +1078,7 @@ function saveGym(){
   if (!exercise) { toast('Välj en övning först'); return; }
   if (!sets.length) { toast('Fyll i minst ett set med reps'); return; }
   store.save({id:newId(), type:'gym', date, exercise, sets, createdAt: Date.now()})
-    .then(() => toast('Sparat ✓ Välj nästa övning, eller avsluta passet'))
+    .then(() => { toast('Sparat ✓ Välj nästa övning, eller avsluta passet'); if (window.startRest) startRest(); })
     .catch(() => toast('Kunde inte spara, försök igen'));
   gEx = ''; gQuery = ''; $('#g-search').value = ''; gSets = defaultSets();
   drawSets(); renderGymPicker();
@@ -1720,7 +1721,7 @@ function renderCoach(){
   $('#coach').replaceChildren(...kids);
 }
 function renderToday(){
-  renderCoach(); renderNudges(); renderTodayEvents();
+  renderCoach(); renderNudges(); renderTodayEvents(); if (window.renderRecovery) renderRecovery();
   const hs = habitList(), set = checkSet(), t = today(), box = $('#t-habits');
   if (!hs.length) box.replaceChildren(h('div',{class:'card'}, h('div',{class:'mini'}, 'Lägg till egna rutiner, till exempel läsa, träna, planera dagen och reflektera.'), h('button',{class:'primary', onclick:() => setTab('habits')}, 'Skapa vanor')));
   else {
@@ -2350,6 +2351,7 @@ function start(d){
 </script>
 <script src="coach.js"></script>
 <script src="compete.js"></script>
+<script src="extras.js"></script>
 <script src="chat.js"></script>
 </body>
 </html>

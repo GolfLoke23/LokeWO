@@ -47,3 +47,7 @@ alter table public.stats add column if not exists best_streak int not null defau
 alter table public.stats add column if not exists week_mins int not null default 0;
 alter table public.stats add column if not exists month_mins int not null default 0;
 alter table public.stats add column if not exists total_mins int not null default 0;
+
+-- Veckans utmaning i laget. Går bra att köra flera gånger.
+alter table public.stats add column if not exists challenge int;
+alter table public.stats add column if not exists challenge_at timestamptz;

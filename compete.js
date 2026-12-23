@@ -18,7 +18,7 @@
   }
   async function publish(force) {
     const j = joined(), L = lv(); if (!j || !L) return;
-    const body = Object.assign({user_id: L.uid, group_code: j.code, display_name: j.name, updated_at: new Date().toISOString()}, myStats());
+    const body = Object.assign({user_id: L.uid, group_code: j.code, display_name: j.name, challenge: j.challenge || null, challenge_at: j.challengeAt || null, updated_at: new Date().toISOString()}, myStats());
     const sig = JSON.stringify(Object.assign({}, body, {updated_at: 0}));
     if (!force && sig === lastPub) return;
     const {error} = await L.sb.from('stats').upsert(body, {onConflict: 'user_id'});
@@ -96,11 +96,20 @@
     if (!L) { box.replaceChildren(h('div', {class:'card'}, h('p', {}, 'Tävlingsfliken kräver att du är inloggad.'))); return; }
     const j = joined();
     if (!j) { joinForm(box, L); return; }
-    const me = Object.assign({user_id: L.uid, display_name: j.name}, myStats());
+    const me = Object.assign({user_id: L.uid, display_name: j.name, challenge: j.challenge || null, challenge_at: j.challengeAt || null}, myStats());
     const list = rows.filter(r => r.user_id !== L.uid).concat([me]);
     const seg = h('div', {class:'seg', style:'margin:0 0 12px'}, ...[['week', 'Vecka'], ['month', 'Månad'], ['total', 'Totalt']].map(([k, lab]) => { const b = h('button', {type:'button', 'aria-pressed':String(period === k)}, lab); b.addEventListener('click', () => { period = k; renderComp(); }); return b; }));
     const days = ranked(list, r => val(r, period, r.user_id === L.uid)), meDays = days.find(x => x.r.user_id === L.uid), top = days[0];
     const meds = ranked(list, r => r.medal_points || 0);
+    const withCh = list.filter(r => r.challenge_at && r.challenge).sort((a, b) => String(b.challenge_at).localeCompare(String(a.challenge_at)));
+    const target = (withCh[0] && withCh[0].challenge) || 4;
+    const wk = ranked(list, r => val(r, 'week')), doneN = wk.filter(x => x.v >= target).length;
+    const chBox = h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'ctitle'}, '🎯 Veckans utmaning: träna ' + target + ' dagar'),
+      h('div', {class:'mini', style:'margin-top:2px'}, doneN + ' av ' + list.length + ' har klarat den här veckan'),
+      ...wk.map(x => { const ok = x.v >= target, me2 = x.r.user_id === L.uid; return h('div', {style:'margin-top:10px'}, h('div', {style:'display:flex;justify-content:space-between'}, h('b', {style: me2 ? 'color:var(--accent)' : ''}, esc(x.r.display_name) + (me2 ? ' (du)' : '')), h('span', {}, ok ? '🏅 Klart!' : x.v + ' / ' + target)),
+        h('div', {style:'display:flex;gap:4px;margin-top:5px'}, ...Array.from({length: target}, (_, k) => h('i', {style:'flex:1;height:9px;border-radius:5px;background:' + (k < x.v ? (ok ? '#ffd24a' : '#19f2a1') : '#1b2036')})))); }),
+      h('div', {class:'mini', style:'margin-top:12px'}, 'Ändra målet för hela laget:'),
+      h('div', {class:'seg', style:'margin-top:6px'}, ...[2, 3, 4, 5, 6, 7].map(n => { const b = h('button', {type:'button', 'aria-pressed':String(target === n)}, String(n)); b.addEventListener('click', async () => { try { await store.save(Object.assign({}, j, {challenge: n, challengeAt: new Date().toISOString()})); await publish(true); await fetchRows(); toast('Nytt mål: ' + n + ' dagar'); } catch (e) { toast('Kunde inte ändra: ' + (e.message || e)); } renderComp(); }); return b; })));
     const mins = ranked(list, r => valMin(r, period)), streaks = ranked(list, r => r.streak || 0);
     const bestOf = list.reduce((a, r) => (r.best_streak || 0) > (a.best_streak || 0) ? r : a, list[0]);
     let head = '';
@@ -113,7 +122,7 @@
     const ref = h('button', {type:'button'}, '↻ Uppdatera'); ref.addEventListener('click', refresh);
     box.replaceChildren(
       h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'calnav'}, h('div', {}, h('div', {class:'ctitle'}, 'Lag ' + j.code), h('div', {class:'mini'}, 'Du heter ' + esc(j.name) + ' · ' + list.length + (list.length === 1 ? ' medlem' : ' medlemmar'))), h('div', {style:'display:flex;gap:8px'}, ref, codeBtn)), h('div', {style:'margin-top:10px;font-weight:600'}, head)),
-      seg, board('Träningsdagar ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), days, 'dagar', null, L.uid),
+      chBox, seg, board('Träningsdagar ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), days, 'dagar', null, L.uid),
       board('Medaljer', meds, 'poäng', r => medalStr(r.medal_counts), L.uid),
       mins.some(x => x.v > 0) ? board('Träningstid ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), mins, 'min', r => valMin(r, period) >= 60 ? '≈ ' + fmtM(valMin(r, period)) : '', L.uid) : '',
       board('Serie: dagar i rad 🔥', streaks, 'dagar', r => 'Längsta serien: ' + (r.best_streak || 0) + ' ' + ((r.best_streak || 0) === 1 ? 'dag' : 'dagar'), L.uid),
