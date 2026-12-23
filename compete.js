@@ -1,6 +1,6 @@
 /* Tävla: jämför träningsdagar och medaljer med ett lag. Delar bara namn, antal dagar och medaljer. */
 (function () {
-  let period = 'month', rows = [], loaded = false, busy = false, lastPub = '', pubTimer = null, poll = null, msg = '';
+  let calY = new Date().getFullYear(), calM = new Date().getMonth(), calSel = '', period = 'month', rows = [], loaded = false, busy = false, lastPub = '', pubTimer = null, poll = null, msg = '';
   const lv = () => window.__levelup;
   const joined = () => entries.find(e => e.id === 'setting-compete');
   const esc = s => String(s == null ? '' : s);
@@ -14,7 +14,7 @@
     let cur = 0, c = set.has(t) ? t : addDays(t, -1); while (set.has(c)) { cur++; c = addDays(c, -1); }
     const best = muscleBest(gymEntries()), counts = [0, 0, 0, 0, 0, 0]; let pts = 0;
     MUSCLES.forEach(m => { const l = medalLevel(m, scoreOf(best, m)); if (l >= 0) { counts[l]++; pts += l + 1; } });
-    return {week_key: ws, month_key: ym, week_days: keys.filter(d => d >= ws && d <= addDays(ws, 6)).length, month_days: keys.filter(d => d.startsWith(ym)).length, total_days: keys.length, streak: cur, best_streak: bestS, week_mins: Math.round(sum(d => d >= ws && d <= addDays(ws, 6))), month_mins: Math.round(sum(d => d.startsWith(ym))), total_mins: Math.round(sum(() => true)), medal_points: pts, medal_counts: counts};
+    return {week_key: ws, month_key: ym, week_days: keys.filter(d => d >= ws && d <= addDays(ws, 6)).length, month_days: keys.filter(d => d.startsWith(ym)).length, total_days: keys.length, streak: cur, best_streak: bestS, days: keys.filter(d => d >= addDays(t, -400)), week_mins: Math.round(sum(d => d >= ws && d <= addDays(ws, 6))), month_mins: Math.round(sum(d => d.startsWith(ym))), total_mins: Math.round(sum(() => true)), medal_points: pts, medal_counts: counts};
   }
   async function publish(force) {
     const j = joined(), L = lv(); if (!j || !L) return;
@@ -69,6 +69,36 @@
       }));
   }
 
+  const PAL = ['#19f2a1', '#ff6fb1', '#4da3ff', '#ffd24a', '#b57bff', '#ff9f43', '#35e0e0', '#ff5d6c'];
+  function teamCalendar(list, L) {
+    const members = list.slice().sort((a, b) => String(a.user_id).localeCompare(String(b.user_id)));
+    const col = r => PAL[members.findIndex(m => m.user_id === r.user_id) % PAL.length];
+    const dset = r => new Set(r.days || []);
+    const sets = new Map(members.map(r => [r.user_id, dset(r)]));
+    const first = new Date(calY, calM, 1), off = (first.getDay() + 6) % 7, nd = new Date(calY, calM + 1, 0).getDate(), t = today();
+    const nav = (d) => { calM += d; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } calSel = ''; renderComp(); };
+    const cells = ['M', 'T', 'O', 'T', 'F', 'L', 'S'].map(x => h('div', {style:'text-align:center;font-size:12px;color:var(--mute)'}, x));
+    for (let i = 0; i < off; i++) cells.push(h('div'));
+    for (let d = 1; d <= nd; d++) {
+      const date = calY + '-' + String(calM + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const who = members.filter(m => sets.get(m.user_id).has(date));
+      const cell = h('button', {type:'button', 'aria-label': d + ' ' + (who.length ? who.map(w => w.display_name).join(', ') : 'ingen'), style:'padding:4px 0;min-height:48px;border-radius:10px;display:grid;align-content:space-between;justify-items:center;gap:3px;border:1px solid ' + (date === calSel ? 'var(--accent)' : date === t ? 'var(--mute)' : 'transparent') + ';background:' + (who.length ? 'rgba(255,255,255,.04)' : 'transparent')},
+        h('span', {style:'font-size:13px;color:' + (date > t ? 'var(--mute)' : 'var(--ink)')}, String(d)),
+        h('span', {style:'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;min-height:8px;max-width:38px'}, ...who.map(w => h('i', {style:'width:7px;height:7px;border-radius:50%;background:' + col(w)}))));
+      cell.addEventListener('click', () => { calSel = calSel === date ? '' : date; renderComp(); });
+      cells.push(cell);
+    }
+    const sel = calSel ? members.filter(m => sets.get(m.user_id).has(calSel)) : null;
+    const month = first.toLocaleDateString('sv-SE', {month: 'long', year: 'numeric'});
+    const pb = h('button', {type:'button', 'aria-label':'Förra månaden'}, '‹'), nb = h('button', {type:'button', 'aria-label':'Nästa månad'}, '›');
+    pb.addEventListener('click', () => nav(-1)); nb.addEventListener('click', () => nav(1));
+    return h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'ctitle'}, '📅 Lagkalender'),
+      h('div', {class:'calnav', style:'margin:8px 0'}, pb, h('b', {style:'text-transform:capitalize'}, month), nb),
+      h('div', {style:'display:grid;grid-template-columns:repeat(7,1fr);gap:3px'}, ...cells),
+      h('div', {style:'display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px'}, ...members.map(m => h('span', {class:'mini', style:'display:flex;align-items:center;gap:6px'}, h('i', {style:'width:10px;height:10px;border-radius:50%;background:' + col(m)}), esc(m.display_name) + (m.user_id === L.uid ? ' (du)' : '')))),
+      calSel ? h('div', {style:'margin-top:10px;font-weight:600'}, fmtShort(calSel) + ': ' + (sel.length ? sel.map(m => esc(m.display_name)).join(', ') + ' tränade' : 'ingen tränade')) : h('div', {class:'mini', style:'margin-top:10px'}, 'Tryck på en dag för att se vem som tränade. Bara datum delas, aldrig vad ni tränat.'));
+  }
+
   function joinForm(box, L) {
     const name = h('input', {placeholder:'Ditt namn i laget (t.ex. Loke)', maxlength:'30', 'aria-label':'Namn', value: ''});
     const code = h('input', {placeholder:'Lagkod (t.ex. K7Q2-M9XP)', maxlength:'30', autocapitalize:'characters', 'aria-label':'Lagkod'});
@@ -96,7 +126,7 @@
     if (!L) { box.replaceChildren(h('div', {class:'card'}, h('p', {}, 'Tävlingsfliken kräver att du är inloggad.'))); return; }
     const j = joined();
     if (!j) { joinForm(box, L); return; }
-    const me = Object.assign({user_id: L.uid, display_name: j.name, challenge: j.challenge || null, challenge_at: j.challengeAt || null}, myStats());
+    const me = Object.assign({days: [], user_id: L.uid, display_name: j.name, challenge: j.challenge || null, challenge_at: j.challengeAt || null}, myStats());
     const list = rows.filter(r => r.user_id !== L.uid).concat([me]);
     const seg = h('div', {class:'seg', style:'margin:0 0 12px'}, ...[['week', 'Vecka'], ['month', 'Månad'], ['total', 'Totalt']].map(([k, lab]) => { const b = h('button', {type:'button', 'aria-pressed':String(period === k)}, lab); b.addEventListener('click', () => { period = k; renderComp(); }); return b; }));
     const days = ranked(list, r => val(r, period, r.user_id === L.uid)), meDays = days.find(x => x.r.user_id === L.uid), top = days[0];
@@ -121,7 +151,7 @@
     const ref = h('button', {type:'button'}, '↻ Uppdatera'); ref.addEventListener('click', refresh);
     box.replaceChildren(
       h('div', {class:'card', style:'margin-bottom:12px'}, h('div', {class:'calnav'}, h('div', {}, h('div', {class:'ctitle'}, 'Lag ' + j.code), h('div', {class:'mini'}, 'Du heter ' + esc(j.name) + ' · ' + list.length + (list.length === 1 ? ' medlem' : ' medlemmar'))), h('div', {style:'display:flex;gap:8px'}, ref, codeBtn)), h('div', {style:'margin-top:10px;font-weight:600'}, head)),
-      chBox, seg, board('Träningsdagar ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), days, 'dagar', null, L.uid),
+      teamCalendar(list, L), chBox, seg, board('Träningsdagar ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), days, 'dagar', null, L.uid),
       board('Medaljer', meds, 'poäng', r => medalStr(r.medal_counts), L.uid),
       mins.some(x => x.v > 0) ? board('Träningstid ' + (period === 'week' ? 'den här veckan' : period === 'month' ? 'den här månaden' : 'totalt'), mins, 'min', r => valMin(r, period) >= 60 ? '≈ ' + fmtM(valMin(r, period)) : '', L.uid) : '',
       board('Serie: dagar i rad 🔥', streaks, 'dagar', r => 'Längsta serien: ' + (r.best_streak || 0) + ' ' + ((r.best_streak || 0) === 1 ? 'dag' : 'dagar'), L.uid),

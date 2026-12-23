@@ -51,3 +51,6 @@ alter table public.stats add column if not exists total_mins int not null defaul
 -- Veckans utmaning i laget. Går bra att köra flera gånger.
 alter table public.stats add column if not exists challenge int;
 alter table public.stats add column if not exists challenge_at timestamptz;
+
+-- Lagkalender: bara datum då man tränat (inga övningar eller vikter). Går bra att köra flera gånger.
+alter table public.stats add column if not exists days jsonb not null default '[]';

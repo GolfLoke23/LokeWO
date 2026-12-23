@@ -43,6 +43,7 @@
   }
   const cacheKey = () => 'levelup-cache-' + uid;
   async function fetchAll(){
+    if (getQ().length) { await flushQ(); if (getQ().length) { getQ().forEach(o => { if (o.op === 'set') rows.set(o.id, o.data); else rows.delete(o.id); }); emit(); return; } }
     try {
       let from = 0, all = [];
       for (;;) {
@@ -57,12 +58,37 @@
     }
     emit();
   }
+  const isNet = e => !navigator.onLine || /failed to fetch|networkerror|load failed|network request/i.test(String((e && (e.message || e)) || ''));
+  const qKey = () => 'levelup-queue-' + uid;
+  const getQ = () => { try { return JSON.parse(LS.get(qKey()) || '[]'); } catch (e) { return []; } };
+  const setQ = q => { LS.set(qKey(), JSON.stringify(q)); badge(q.length); };
+  function badge(n){
+    let b = document.getElementById('lu-off');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'lu-off'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:150;padding:6px 12px;border-radius:999px;background:#2a2410;color:#ffd24a;border:1px solid #6b5a1c;font-size:13px;font-weight:600'; (document.body || document.documentElement).appendChild(b); }
+    b.textContent = '📴 ' + n + (n === 1 ? ' ändring väntar' : ' ändringar väntar') + ' på nät';
+  }
+  function queueOp(op){ const q = getQ().filter(x => x.id !== op.id); q.push(op); setQ(q); if (op.op === 'set') rows.set(op.id, op.data); else rows.delete(op.id); emit(); }
+  let flushing = false;
+  async function flushQ(){
+    if (flushing || !sb || !uid) return; let q = getQ(); if (!q.length) return; flushing = true;
+    try {
+      for (const op of q.slice()) {
+        const r = op.op === 'set' ? await sb.from('entries').upsert({user_id: uid, id: op.id, data: op.data, updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'}) : await sb.from('entries').delete().eq('id', op.id);
+        if (r.error) { if (isNet(r.error)) break; reportErr('synka', r.error); }
+        q = q.filter(x => x !== op && !(x.id === op.id && x.op === op.op && x.t === op.t)); setQ(q);
+      }
+    } catch (e) {}
+    flushing = false;
+    if (!getQ().length) fetchAll();
+  }
+  window.addEventListener('online', flushQ);
   const dbApi = {
     doc(path){
       const id = String(path).split('/').pop();
       return {
-        async set(obj){ const {error} = await sb.from('entries').upsert({user_id: uid, id, data: JSON.parse(JSON.stringify(obj)), updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'}); if (error) { reportErr('spara', error); throw error; } rows.set(id, obj); emit(); },
-        async delete(){ const {error} = await sb.from('entries').delete().eq('id', id); if (error) { reportErr('ta bort', error); throw error; } rows.delete(id); emit(); }
+        async set(obj){ const data = JSON.parse(JSON.stringify(obj)); let error; try { ({error} = await sb.from('entries').upsert({user_id: uid, id, data, updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'})); } catch (e) { error = e; } if (error) { if (isNet(error)) { queueOp({op: 'set', id, data, t: Date.now()}); return; } reportErr('spara', error); throw error; } rows.set(id, obj); emit(); },
+        async delete(){ let error; try { ({error} = await sb.from('entries').delete().eq('id', id)); } catch (e) { error = e; } if (error) { if (isNet(error)) { queueOp({op: 'del', id, t: Date.now()}); return; } reportErr('ta bort', error); throw error; } rows.delete(id); emit(); }
       };
     },
     collection(){
@@ -80,10 +106,18 @@
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:100;background:radial-gradient(120% 60% at 50% 0%,#0f1830 0%,#080a12 60%);display:grid;place-items:center;padding:20px;color:#eaf0ff;font-family:system-ui,sans-serif';
-      box.innerHTML = '<form style="width:100%;max-width:360px;display:grid;gap:12px" autocomplete="on"><div style="text-align:center;font-size:30px;font-weight:800;letter-spacing:.04em;background:linear-gradient(90deg,#19f2a1,#35c8ff);-webkit-background-clip:text;background-clip:text;color:transparent">LEVEL UP</div><div id="au-t" style="text-align:center;color:#8c97b8">Logga in för att komma åt dina pass</div><input id="au-e" type="email" placeholder="E-post" autocomplete="email" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><input id="au-p" type="password" placeholder="Lösenord (minst 6 tecken)" autocomplete="current-password" minlength="6" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><div id="au-m" style="min-height:20px;color:#ff8da1;font-size:14px;text-align:center"></div><button id="au-b" type="submit" style="padding:16px;border-radius:30px;border:0;font-size:18px;font-weight:700;color:#04110c;background:linear-gradient(90deg,#19f2a1,#35c8ff)">Logga in</button><button id="au-s" type="button" style="background:none;border:0;color:#35c8ff;font-size:15px;padding:6px">Ny här? Skapa konto</button></form>';
+      box.innerHTML = '<form style="width:100%;max-width:360px;display:grid;gap:12px" autocomplete="on"><div style="text-align:center;font-size:30px;font-weight:800;letter-spacing:.04em;background:linear-gradient(90deg,#19f2a1,#35c8ff);-webkit-background-clip:text;background-clip:text;color:transparent">LEVEL UP</div><div id="au-t" style="text-align:center;color:#8c97b8">Logga in för att komma åt dina pass</div><input id="au-e" type="email" placeholder="E-post" autocomplete="email" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><input id="au-p" type="password" placeholder="Lösenord (minst 6 tecken)" autocomplete="current-password" minlength="6" required style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><button type="button" id="au-f" style="background:none;border:0;color:#8c97b8;text-decoration:underline;padding:4px;font-size:14px">Glömt lösenordet?</button><div id="au-m" style="min-height:20px;color:#ff8da1;font-size:14px;text-align:center"></div><button id="au-b" type="submit" style="padding:16px;border-radius:30px;border:0;font-size:18px;font-weight:700;color:#04110c;background:linear-gradient(90deg,#19f2a1,#35c8ff)">Logga in</button><button id="au-s" type="button" style="background:none;border:0;color:#35c8ff;font-size:15px;padding:6px">Ny här? Skapa konto</button></form>';
       document.body.appendChild(box);
       let mode = 'in'; const $q = q => box.querySelector(q);
       if (msg) $q('#au-m').textContent = msg;
+      $q('#au-f').onclick = async () => {
+        const em = $q('#au-e').value.trim(), m = $q('#au-m'); m.style.color = '#8c97b8';
+        if (!em) { m.style.color = '#ff8da1'; m.textContent = 'Skriv din e-post ovan först.'; return; }
+        m.textContent = 'Skickar…';
+        const {error} = await sb.auth.resetPasswordForEmail(em, {redirectTo: location.origin + location.pathname});
+        if (error) { m.style.color = '#ff8da1'; m.textContent = /rate|seconds/i.test(error.message) ? 'Vänta en stund och försök igen.' : 'Kunde inte skicka: ' + error.message; }
+        else m.textContent = 'Klart. Om kontot finns har vi mejlat en länk. Öppna den på den här telefonen.';
+      };
       $q('#au-s').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; $q('#au-b').textContent = mode === 'in' ? 'Logga in' : 'Skapa konto'; $q('#au-s').textContent = mode === 'in' ? 'Ny här? Skapa konto' : 'Har du redan konto? Logga in'; $q('#au-t').textContent = mode === 'in' ? 'Logga in för att komma åt dina pass' : 'Skapa ett konto, så får du din egen app'; $q('#au-p').autocomplete = mode === 'in' ? 'current-password' : 'new-password'; $q('#au-m').textContent = ''; };
       box.querySelector('form').onsubmit = async ev => {
         ev.preventDefault(); const em = $q('#au-e').value.trim(), pw = $q('#au-p').value, m = $q('#au-m'), b = $q('#au-b');
@@ -102,6 +136,14 @@
       };
     });
   }
+  function newPwUi(){
+    if (document.getElementById('lu-newpw')) return;
+    const box = document.createElement('div'); box.id = 'lu-newpw';
+    box.style.cssText = 'position:fixed;inset:0;z-index:300;background:#080a12;display:grid;place-items:center;padding:20px;color:#eaf0ff;font-family:system-ui,sans-serif';
+    box.innerHTML = '<form style="width:100%;max-width:360px;display:grid;gap:12px"><div style="font-size:22px;font-weight:800">Välj nytt lösenord</div><input id="np-p" type="password" minlength="6" required autocomplete="new-password" placeholder="Nytt lösenord (minst 6 tecken)" style="padding:15px;border-radius:14px;border:1px solid #2b3150;background:#10152a;color:#eaf0ff;font-size:17px"><div id="np-m" style="min-height:20px;color:#ff8da1"></div><button style="padding:15px;border-radius:14px;border:0;background:#19f2a1;color:#031510;font-weight:800;font-size:17px">Spara lösenord</button></form>';
+    document.body.appendChild(box);
+    box.querySelector('form').onsubmit = async ev => { ev.preventDefault(); const m = box.querySelector('#np-m'); m.style.color = '#8c97b8'; m.textContent = 'Sparar…'; const {error} = await sb.auth.updateUser({password: box.querySelector('#np-p').value}); if (error) { m.style.color = '#ff8da1'; m.textContent = 'Gick inte: ' + error.message; return; } box.remove(); try { history.replaceState(null, '', location.pathname); } catch (e) {} alert('Lösenordet är bytt ✓'); };
+  }
   async function startAuth(){
     for (;;) {
       try { await loadLib(); break; }
@@ -109,6 +151,7 @@
     }
     if (!document.body) await new Promise(r => document.addEventListener('DOMContentLoaded', r));
     sb = window.supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true}});
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(newPwUi, 300); });
     let {data: {session}} = await sb.auth.getSession();
     if (!session) session = await authUi();
     uid = session.user.id; userEmail = session.user.email || '';
@@ -127,7 +170,8 @@
     } catch (e) {}
     let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { if (listeners.size) fetchAll(); }, 400); };
     try { sb.channel('entries-' + uid).on('postgres_changes', {event: '*', schema: 'public', table: 'entries'}, again).subscribe(); } catch (e) {}
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+    badge(getQ().length); flushQ();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { flushQ(); again(); } });
     sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
   }
   if (ENABLED) window.__authReady = startAuth();
@@ -145,7 +189,7 @@
   window.addEventListener('load', () => {
     const host = document.getElementById('v-today'); if (!host) return;
     const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.innerHTML = '<div class="ctitle">' + (ENABLED ? 'Konto och säkerhetskopia' : 'Säkerhetskopia') + '</div><div class="mini" style="margin:4px 0 10px">' + (ENABLED ? 'Inloggad som ' + String(userEmail).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';') + '. Din data sparas på ditt konto och finns på alla enheter du loggar in på. Du kan också spara en kopia som fil.' : 'All din data sparas på den här enheten. Spara en kopia ibland, och använd den för att flytta till en ny telefon.') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bk-out">Spara kopia</button><button type="button" id="bk-in">Återställ från fil</button>' + (ENABLED ? '<button type="button" id="bk-lo">Logga ut</button>' : '') + '</div><input type="file" id="bk-file" accept="application/json,.json" hidden>';
+    card.innerHTML = '<div class="ctitle">' + (ENABLED ? 'Konto och säkerhetskopia' : 'Säkerhetskopia') + '</div><div class="mini" style="margin:4px 0 10px">' + (ENABLED ? 'Inloggad som ' + String(userEmail).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';') + '. Din data sparas på ditt konto och finns på alla enheter du loggar in på. Du kan också spara en kopia som fil.' : 'All din data sparas på den här enheten. Spara en kopia ibland, och använd den för att flytta till en ny telefon.') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="bk-out">Spara kopia</button><button type="button" id="bk-in">Återställ från fil</button>' + (ENABLED ? '<button type="button" id="bk-pw">Byt lösenord</button><button type="button" id="bk-lo">Logga ut</button>' : '') + '</div><input type="file" id="bk-file" accept="application/json,.json" hidden>';
     host.appendChild(card);
     card.querySelector('#bk-out').onclick = () => {
       const d = new Date().toISOString().slice(0, 10);
@@ -153,7 +197,15 @@
       const a = document.createElement('a'); a.href = url; a.download = 'levelup-kopia-' + d + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
       toast('Kopian är sparad ✓');
     };
-    if (ENABLED) card.querySelector('#bk-lo').onclick = () => sb.auth.signOut();
+    if (ENABLED) {
+      card.querySelector('#bk-lo').onclick = () => sb.auth.signOut();
+      card.querySelector('#bk-pw').onclick = async () => {
+        const pw = prompt('Skriv ditt nya lösenord (minst 6 tecken):'); if (pw == null) return;
+        if (pw.length < 6) { toast('Minst 6 tecken'); return; }
+        const {error} = await sb.auth.updateUser({password: pw});
+        toast(error ? 'Gick inte: ' + error.message : 'Lösenordet är bytt ✓');
+      };
+    }
     card.querySelector('#bk-in').onclick = () => card.querySelector('#bk-file').click();
     card.querySelector('#bk-file').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
