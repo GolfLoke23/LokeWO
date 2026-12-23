@@ -33,7 +33,14 @@
   const LS = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }};
   let sb = null, uid = null, userEmail = '', rows = new Map();
   const listeners = new Set();
-  const emit = () => { const docs = [...rows].map(([id, data]) => ({id, data: () => data})); listeners.forEach(f => f({docs})); };
+  const emit = () => { const docs = [...rows].map(([id, data]) => ({id, data: () => data})); listeners.forEach(f => { try { f({docs}); } catch (e) { console.error('render', e); } }); };
+  function reportErr(what, e){
+    console.error(what, e);
+    let b = document.getElementById('lu-err');
+    if (!b) { b = document.createElement('div'); b.id = 'lu-err'; b.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:200;padding:12px 14px;border-radius:14px;background:#3a1220;border:1px solid #ff8da1;color:#ffd5dc;font:14px system-ui;word-break:break-word'; document.body.appendChild(b); b.onclick = () => b.remove(); }
+    b.textContent = 'Kunde inte spara (' + what + '): ' + ((e && (e.message || e.details || e.code)) || String(e)) + ' · tryck för att stänga';
+    clearTimeout(b._t); b._t = setTimeout(() => b.remove(), 15000);
+  }
   const cacheKey = () => 'levelup-cache-' + uid;
   async function fetchAll(){
     try {
@@ -54,8 +61,8 @@
     doc(path){
       const id = String(path).split('/').pop();
       return {
-        async set(obj){ const {error} = await sb.from('entries').upsert({user_id: uid, id, data: obj, updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'}); if (error) throw error; rows.set(id, obj); emit(); },
-        async delete(){ const {error} = await sb.from('entries').delete().eq('id', id); if (error) throw error; rows.delete(id); emit(); }
+        async set(obj){ const {error} = await sb.from('entries').upsert({user_id: uid, id, data: JSON.parse(JSON.stringify(obj)), updated_at: new Date().toISOString()}, {onConflict: 'user_id,id'}); if (error) { reportErr('spara', error); throw error; } rows.set(id, obj); emit(); },
+        async delete(){ const {error} = await sb.from('entries').delete().eq('id', id); if (error) { reportErr('ta bort', error); throw error; } rows.delete(id); emit(); }
       };
     },
     collection(){
