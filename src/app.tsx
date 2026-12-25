@@ -15,7 +15,7 @@ export type App = {
   saveProfile: (p: Data['profile']) => Promise<void>; reload: () => Promise<void>;
   edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void;
 };
-const NAV: [string, string, string][] = [['home', 'home', 'Dashboard'], ['train', 'train', 'Training'], ['stats', 'stats', 'Analytics'], ['cal', 'cal', 'Calendar'], ['goal', 'goals', 'Goals'], ['coach', 'coach', 'Coach'], ['me', 'profile', 'Profile']];
+const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['cal', 'cal', 'Kalender'], ['goal', 'goals', 'Mål'], ['coach', 'coach', 'Coach'], ['me', 'profile', 'Profil']];
 const PAGES: any = { home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, profile: Profile };
 const pageFromHash = () => { const h = location.hash.slice(1); return NAV.some(n => n[1] === h) || h === 'home' ? h : 'home' };
 
@@ -52,23 +52,23 @@ function Root() {
   const shell = (c: React.ReactNode) => <div data-theme={theme}><Scene />{c}{msg && <div className="toast" role="status">{msg}</div>}</div>;
 
   if (cloud && (!signedIn || recovery)) return shell(<Auth cloud={cloud} recovery={recovery} initial={authMsg} done={() => { setRecovery(false); setSigned(true) }} />);
-  if (!data) return shell(<div className="center">{error ? <div className="card authcard"><h2>Could not load your data</h2><p className="error">{error}</p><button className="btn" onClick={reload}>Try again</button>{cloud && <button className="btn ghost" onClick={async () => { await cloud.signOut(); setSigned(false) }}>Sign out</button>}</div> : <div className="loader"><i /><p>Loading your training…</p></div>}</div>);
+  if (!data) return shell(<div className="center">{error ? <div className="card authcard"><h2>Kunde inte hämta din data</h2><p className="error">{error}</p><button className="btn" onClick={reload}>Försök igen</button>{cloud && <button className="btn ghost" onClick={async () => { await cloud.signOut(); setSigned(false) }}>Logga ut</button>}</div> : <div className="loader"><i /><p>Hämtar din träning…</p></div>}</div>);
 
   const guard = async (fn: () => Promise<void>) => { try { await fn() } catch (e: any) { toast(e.message); throw e } finally { try { setData(await store.load()) } catch {} } };
   const app: App = {
     data, cloud, reload, go, toast,
     save: (t, row) => guard(() => store.save(t, row)),
-    remove: (t, id) => guard(() => store.remove(t, id)).then(() => toast('Deleted')),
+    remove: (t, id) => guard(() => store.remove(t, id)).then(() => toast('Borttaget')),
     saveProfile: p => guard(() => store.saveProfile({ ...emptyProfile, ...p })),
     edit: (w, plan) => setEditor({ w, plan }),
   };
   const Page = PAGES[page] || Dashboard;
-  const initials = data.profile.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase() || 'ME';
+  const initials = data.profile.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase() || 'JAG';
   return shell(<>
-    <nav className="rail"><button className="avatar" onClick={() => go('profile')} aria-label="Your account">{initials}</button>
+    <nav className="rail"><button className="avatar" onClick={() => go('profile')} aria-label="Ditt konto">{initials}</button>
       {NAV.map(([icon, id, label]) => <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)} aria-label={label}><Icon n={icon} /><span>{label}</span></button>)}</nav>
-    <main key={page}>{!cloud && <button className="banner" onClick={() => go('profile')}>Saved on this device only · Connect Supabase for accounts and sync</button>}<Page app={app} /></main>
-    <button className="fab" onClick={() => app.edit()} aria-label="Log workout"><Icon n="plus" s={26} /></button>
+    <main key={page}>{!cloud && <button className="banner" onClick={() => go('profile')}>Sparas bara på den här enheten</button>}<Page app={app} /></main>
+    <button className="fab" onClick={() => app.edit()} aria-label="Logga pass"><Icon n="plus" s={26} /></button>
     {editor && <WorkoutEditor app={app} initial={editor.w} plan={editor.plan} close={() => setEditor(null)} />}
   </>);
 }

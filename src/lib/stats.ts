@@ -1,12 +1,12 @@
-import { Goal, Workout } from './types';
+import { Goal, TL, Workout } from './types';
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const parseDay = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) };
 export const addDays = (s: string, n: number) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d) };
 export const today = () => iso(new Date());
 export const weekStart = (s: string) => addDays(s, -((parseDay(s).getDay() + 6) % 7));
 export const daysBetween = (a: string, b: string) => Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 864e5);
-export const nice = (s: string, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) => parseDay(s).toLocaleDateString('en-GB', o);
-export const fmt = (n: number, d = 0) => n.toLocaleString('en-GB', { maximumFractionDigits: d });
+export const nice = (s: string, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) => parseDay(s).toLocaleDateString('sv-SE', o);
+export const fmt = (n: number, d = 0) => n.toLocaleString('sv-SE', { maximumFractionDigits: d });
 export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 export const volume = (w: Workout) => sum(w.exercises.flatMap(e => e.sets.map(s => (s.reps || 0) * (s.weight || 0))));
 export const e1rm = (weight: number, reps: number) => (reps <= 1 ? weight : weight * (1 + Math.min(reps, 12) / 30));
@@ -17,7 +17,7 @@ export function buckets(ws: Workout[], unit: 'week' | 'month', n: number) {
   return Array.from({ length: n }, (_, i) => {
     const back = n - 1 - i; let from: string, to: string, label: string;
     if (unit === 'week') { from = addDays(weekStart(now), -7 * back); to = addDays(from, 6); label = nice(from, { day: 'numeric', month: 'short' }) }
-    else { const d = parseDay(now); const a = new Date(d.getFullYear(), d.getMonth() - back, 1); from = iso(a); to = iso(new Date(a.getFullYear(), a.getMonth() + 1, 0)); label = a.toLocaleDateString('en-GB', { month: 'short' }) }
+    else { const d = parseDay(now); const a = new Date(d.getFullYear(), d.getMonth() - back, 1); from = iso(a); to = iso(new Date(a.getFullYear(), a.getMonth() + 1, 0)); label = a.toLocaleDateString('sv-SE', { month: 'short' }) }
     const list = ws.filter(w => w.date >= from && w.date <= to);
     return { from, to, label, list, count: list.length, volume: sum(list.map(volume)), minutes: sum(list.map(w => w.duration_min || 0)), distance: sum(list.map(w => w.distance_km || 0)) };
   });
@@ -43,8 +43,8 @@ export function records(ws: Workout[]) {
   lifts(ws).forEach(l => out.push(l.maxWeight ? { label: l.name, value: `${fmt(l.maxWeight, 1)} kg`, date: l.maxWeightDate } : { label: l.name, value: `${l.maxReps} reps`, date: l.history.find(h => h.reps === l.maxReps)!.date }));
   [...new Set(ws.map(w => w.type))].forEach(t => {
     const top = (f: 'distance_km' | 'duration_min') => ws.filter(w => w.type === t && w[f]).sort((a, b) => b[f]! - a[f]!)[0];
-    const d = top('distance_km'); if (d) out.push({ label: `Longest ${t.toLowerCase()} (distance)`, value: `${fmt(d.distance_km!, 2)} km`, date: d.date });
-    const m = top('duration_min'); if (m) out.push({ label: `Longest ${t.toLowerCase()} (time)`, value: `${m.duration_min} min`, date: m.date });
+    const d = top('distance_km'); if (d) out.push({ label: `Längsta ${TL[t].toLowerCase()} (sträcka)`, value: `${fmt(d.distance_km!, 2)} km`, date: d.date });
+    const m = top('duration_min'); if (m) out.push({ label: `Längsta ${TL[t].toLowerCase()} (tid)`, value: `${m.duration_min} min`, date: m.date });
   });
   return out;
 }
@@ -74,8 +74,8 @@ export function goalProgress(g: Goal, ws: Workout[]) {
   const left = g.deadline ? daysBetween(today(), g.deadline) : null;
   const total = g.deadline ? daysBetween(g.start_date, g.deadline) : 0;
   const expected = total > 0 ? Math.min(100, ((total - (left ?? 0)) / total) * 100) : null;
-  const message = pct >= 100 ? 'Done. You did what you set out to do.' : left != null && left < 0 ? 'The deadline passed. Set a new date and keep the progress you made.'
-    : expected != null && pct > 0 && pct >= expected ? 'Ahead of pace. Keep the same rhythm.' : expected != null && expected - pct > 25 ? 'Behind pace. One extra focused session this week helps.'
-    : pct >= 75 ? 'Final stretch. You are close.' : pct >= 40 ? 'Solid progress. Stay with it.' : pct > 0 ? 'You have started. Consistency does the rest.' : 'Your first session toward this goal is the next step.';
+  const message = pct >= 100 ? 'Klart. Du gjorde det du satte upp.' : left != null && left < 0 ? 'Datumet har passerat. Sätt ett nytt och behåll framstegen.'
+    : expected != null && pct > 0 && pct >= expected ? 'Före plan. Håll samma takt.' : expected != null && expected - pct > 25 ? 'Efter plan. Ett extra pass i veckan hjälper.'
+    : pct >= 75 ? 'Upploppet. Du är nära.' : pct >= 40 ? 'Bra framsteg. Fortsätt så.' : pct > 0 ? 'Du är igång. Regelbundenhet gör resten.' : 'Nästa steg är första passet mot målet.';
   return { current, pct, left, message };
 }

@@ -5,7 +5,7 @@ export interface Store { load(): Promise<Data>; save(t: Table, row: any): Promis
 const mem: Record<string, string> = {};
 export const kv = {
   get(k: string): any { try { const v = localStorage.getItem(k) ?? mem[k]; return v ? JSON.parse(v) : null } catch { return mem[k] ? JSON.parse(mem[k]) : null } },
-  set(k: string, v: any) { const s = JSON.stringify(v); mem[k] = s; try { localStorage.setItem(k, s) } catch { throw new Error('This browser blocked storage or it is full. Your change is only kept until you close the page. Export a backup from Profile.') } },
+  set(k: string, v: any) { const s = JSON.stringify(v); mem[k] = s; try { localStorage.setItem(k, s) } catch { throw new Error('Webbläsaren blockerar lagring eller så är den full. Ändringen finns bara tills du stänger sidan.') } },
   del(k: string) { delete mem[k]; try { localStorage.removeItem(k) } catch {} },
 };
 
@@ -27,12 +27,13 @@ export const builtInConfig = !!(__SB_URL__ && __SB_KEY__);
 export const getConfig = (): Config | null => builtInConfig ? { url: __SB_URL__, key: __SB_KEY__ } : kv.get('fos.sb');
 export type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email: string } };
 
+const SV = [['invalid login', 'Fel e-post eller lösenord.'], ['not confirmed', 'Bekräfta din e-post först. Kolla mejlen.'], ['rate limit', 'För många försök. Vänta en stund.'], ['security purposes', 'Vänta en minut och försök igen.'], ['should be different', 'Välj ett annat lösenord än det gamla.'], ['password should', 'Lösenordet är för svagt. Använd minst 8 tecken.']];
 async function parse(r: Response) {
   const text = await r.text(); let body: any = null; try { body = text ? JSON.parse(text) : null } catch {}
-  if (!r.ok) throw new Error(body?.msg || body?.error_description || body?.message || `Server error ${r.status}`);
+  if (!r.ok) { const m = body?.msg || body?.error_description || body?.message || `Serverfel ${r.status}`; throw new Error(SV.find(([k]) => m.toLowerCase().includes(k))?.[1] || m) }
   return body;
 }
-async function net(url: string, init: RequestInit) { try { return await fetch(url, init) } catch { throw new Error('Could not reach the server. Check your connection and project URL.') } }
+async function net(url: string, init: RequestInit) { try { return await fetch(url, init) } catch { throw new Error('Kunde inte nå servern. Kontrollera uppkopplingen.') } }
 
 export function supabase(cfg: Config) {
   const base = cfg.url.replace(/\/+$/, '');
@@ -41,7 +42,7 @@ export function supabase(cfg: Config) {
   const auth = (path: string, body?: any, method = 'POST', token?: string) => net(`${base}/auth/v1/${path}`, { method, headers: { apikey: cfg.key, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(parse);
   let refreshing: Promise<any> | null = null;
   async function token() {
-    if (!session) throw new Error('Signed out');
+    if (!session) throw new Error('Utloggad');
     if (session.expires_at - Date.now() / 1000 < 60) {
       refreshing ??= auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }).then(keep).finally(() => (refreshing = null));
       await refreshing;
@@ -80,7 +81,7 @@ export function supabase(cfg: Config) {
     async deleteHealth() { await rest('health_days?date=gte.2000-01-01', { method: 'DELETE' }) },
     get session() { return session },
     async signIn(email: string, password: string) { keep(await auth('token?grant_type=password', { email, password })) },
-    async signUp(email: string, password: string) { const r = await auth(`signup?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email, password }); if (r.access_token) { keep(r); return true } return false },
+    async signUp(email: string, password: string) { const r = await auth(`signup?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email, password }); if (r.access_token) { keep(r); return true } if ((r.identities ?? r.user?.identities)?.length === 0) throw new Error('Det finns redan ett konto med den e-posten. Logga in, eller välj Glömt?'); return false },
     async recover(email: string) { await auth(`recover?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email }) },
     async setPassword(password: string) { await auth('user', { password }, 'PUT', await token()) },
     async fromHash(hash: string) { const q = new URLSearchParams(hash.slice(1)); const a = q.get('access_token'); if (!a) return q.get('error_description'); const user = await auth('user', undefined, 'GET', a); keep({ access_token: a, refresh_token: q.get('refresh_token'), expires_in: +(q.get('expires_in') || 3600), user }); return q.get('type') === 'recovery' ? 'recovery' : null },

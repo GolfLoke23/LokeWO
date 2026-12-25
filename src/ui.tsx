@@ -17,28 +17,28 @@ export const Field = ({ label, children, wide }: any) => <label className={'fiel
 
 export function Modal({ title, close, children }: any) {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && close(); addEventListener('keydown', f); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', f); document.body.style.overflow = '' } }, []);
-  return <div className="veil"><div className="modal" role="dialog" aria-label={title}><header><h2>{title}</h2><button className="icon" onClick={close} aria-label="Close"><Icon n="x" /></button></header>{children}</div></div>;
+  return <div className="veil"><div className="modal" role="dialog" aria-label={title}><header><h2>{title}</h2><button className="icon" onClick={close} aria-label="Stäng"><Icon n="x" /></button></header>{children}</div></div>;
 }
 /** Two-step delete button: first tap arms, second tap confirms. */
-export function Danger({ onConfirm, label = 'Delete' }: { onConfirm: () => void; label?: string }) {
+export function Danger({ onConfirm, label = 'Ta bort' }: { onConfirm: () => void; label?: string }) {
   const [armed, set] = useState(false);
   useEffect(() => { if (!armed) return; const t = setTimeout(() => set(false), 3500); return () => clearTimeout(t) }, [armed]);
-  return <button type="button" className={'btn ghost danger' + (armed ? ' armed' : '')} onClick={() => (armed ? (set(false), onConfirm()) : set(true))}>{armed ? 'Tap again to confirm' : label}</button>;
+  return <button type="button" className={'btn ghost danger' + (armed ? ' armed' : '')} onClick={() => (armed ? (set(false), onConfirm()) : set(true))}>{armed ? 'Tryck igen för att bekräfta' : label}</button>;
 }
 /** Form with busy state and inline error. */
-export function Form({ onSubmit, children, submit = 'Save', extra }: any) {
+export function Form({ onSubmit, children, submit = 'Spara', extra }: any) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   return <form onSubmit={async e => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await onSubmit() } catch (x: any) { setErr(x.message) } setBusy(false) }}>
     {children}{err && <p className="error" role="alert">{err}</p>}
-    <div className="formfoot">{extra}<button className="btn" disabled={busy}>{busy ? 'Saving…' : submit}</button></div></form>;
+    <div className="formfoot">{extra}<button className="btn" disabled={busy}>{busy ? 'Sparar…' : submit}</button></div></form>;
 }
 
 /* ---------- charts ---------- */
 type Pt = { label: string; value: number };
-const round = (v: number) => v.toLocaleString('en-GB', { maximumFractionDigits: 1 });
+const round = (v: number) => v.toLocaleString('sv-SE', { maximumFractionDigits: 1 });
 export function Bars({ data, unit, h = 180 }: { data: Pt[]; unit: string; h?: number }) {
   const [hover, set] = useState<number | null>(null); const max = Math.max(...data.map(d => d.value), 0);
-  if (!max) return <Empty title="No data yet">Logged sessions will appear here.</Empty>;
+  if (!max) return <Empty title="Ingen data än">Loggade pass visas här.</Empty>;
   const peak = data.findIndex(d => d.value === max), i = hover ?? data.length - 1;
   return <div className="chart"><p className="readout"><b>{round(data[i].value)}</b> {unit} <span>· {data[i].label}</span></p>
     <div className="bars" style={{ height: h }} onMouseLeave={() => set(null)}>{data.map((d, k) => <button key={k} className={(k === peak ? 'peak ' : '') + (k === i ? 'on' : '')} onMouseEnter={() => set(k)} onClick={() => set(k)} aria-label={`${d.label}: ${round(d.value)} ${unit}`}><i style={{ height: Math.max(d.value ? 3 : 1, (d.value / max) * 100) + '%', animationDelay: k * 30 + 'ms' }} /></button>)}</div>
@@ -46,7 +46,7 @@ export function Bars({ data, unit, h = 180 }: { data: Pt[]; unit: string; h?: nu
 }
 export function Line({ data, unit, h = 200 }: { data: Pt[]; unit: string; h?: number }) {
   const [hover, set] = useState<number | null>(null);
-  if (!data.length) return <Empty title="No data yet">Log this a few times to see a trend.</Empty>;
+  if (!data.length) return <Empty title="Ingen data än">Logga några gånger för att se en trend.</Empty>;
   const vals = data.map(d => d.value), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo || hi || 1) * 0.15;
   const x = (k: number) => (data.length === 1 ? 300 : 8 + (k / (data.length - 1)) * 584), y = (v: number) => h - 10 - ((v - lo + pad) / (hi - lo + 2 * pad)) * (h - 20);
   const path = data.map((d, k) => `${k ? 'L' : 'M'}${x(k)},${y(d.value)}`).join(''), i = Math.min(hover ?? data.length - 1, data.length - 1);
@@ -67,7 +67,7 @@ export function Ring({ pct, label, sub }: { pct: number; label: string; sub: str
 export function Heatmap({ days, today, addDays, start, nice }: any) {
   const [sel, set] = useState<string | null>(null);
   const cells = Array.from({ length: 53 * 7 }, (_, i) => addDays(start, i));
-  const info = (d: string) => { const v = days[d]; return `${nice(d)}: ${v ? `${v.n} session${v.n > 1 ? 's' : ''}, ${v.min} min` : 'no session'}` };
-  return <div className="chart"><p className="readout"><span>{sel ? info(sel) : 'Tap a square for details'}</span></p>
+  const info = (d: string) => { const v = days[d]; return `${nice(d)}: ${v ? `${v.n} pass, ${v.min} min` : 'inget pass'}` };
+  return <div className="chart"><p className="readout"><span>{sel ? info(sel) : 'Tryck på en ruta för detaljer'}</span></p>
     <div className="heatwrap" ref={el => { if (el && !sel) el.scrollLeft = el.scrollWidth }}><div className="heat">{cells.map(d => <button key={d} disabled={d > today} aria-label={info(d)} title={info(d)} onClick={() => set(d)} className={d > today ? 'future' : days[d] ? 'l' + (days[d].min >= 75 ? 4 : days[d].min >= 45 ? 3 : days[d].min >= 20 ? 2 : 1) : ''} />)}</div></div></div>;
 }

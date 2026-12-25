@@ -10,4 +10,6 @@ export type HealthLink = { created_at: string; last_used: string | null } | null
 export type Data = { profile: Profile; workouts: Workout[]; plans: Plan[]; goals: Goal[]; health: HealthDay[]; healthLink: HealthLink };
 export type Table = 'workouts' | 'plans' | 'goals';
 export const TYPES = ['Strength', 'Run', 'Cycle', 'Swim', 'Walk', 'HIIT', 'Mobility', 'Sport', 'Other'];
+export const TL: Record<string, string> = { Strength: 'Styrka', Run: 'Löpning', Cycle: 'Cykling', Swim: 'Simning', Walk: 'Promenad', HIIT: 'HIIT', Mobility: 'Rörlighet', Sport: 'Sport', Other: 'Övrigt' };
+export const SESSION: Record<string, string> = { Strength: 'Styrkepass', Run: 'Löppass', Cycle: 'Cykelpass', Swim: 'Simpass', Walk: 'Promenad', HIIT: 'HIIT-pass', Mobility: 'Rörlighetspass', Sport: 'Sportpass', Other: 'Träningspass' };
 export const emptyProfile: Profile = { name: '', sports: [], weekly_target: 3, focus: '', theme: 'dusk' };
