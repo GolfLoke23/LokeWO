@@ -1,0 +1,13 @@
+export type SetRow = { reps: number | null; weight: number | null };
+export type Exercise = { name: string; sets: SetRow[] };
+export type Workout = { id: string; date: string; type: string; title: string; duration_min: number | null; distance_km: number | null; rpe: number | null; avg_hr: number | null; calories: number | null; notes: string; exercises: Exercise[] };
+export type Plan = { id: string; date: string; kind: 'workout' | 'rest'; type: string; title: string; notes: string; workout_id: string | null };
+export type GoalKind = 'manual' | 'sessions' | 'volume' | 'distance' | 'lift';
+export type Goal = { id: string; title: string; kind: GoalKind; exercise: string | null; unit: string; start_value: number; target: number; current_value: number; start_date: string; deadline: string | null };
+export type Profile = { name: string; sports: string[]; weekly_target: number; focus: string; theme: string };
+export type HealthDay = { date: string; steps: number | null; resting_hr: number | null; active_kcal: number | null; weight_kg: number | null };
+export type HealthLink = { created_at: string; last_used: string | null } | null;
+export type Data = { profile: Profile; workouts: Workout[]; plans: Plan[]; goals: Goal[]; health: HealthDay[]; healthLink: HealthLink };
+export type Table = 'workouts' | 'plans' | 'goals';
+export const TYPES = ['Strength', 'Run', 'Cycle', 'Swim', 'Walk', 'HIIT', 'Mobility', 'Sport', 'Other'];
+export const emptyProfile: Profile = { name: '', sports: [], weekly_target: 3, focus: '', theme: 'dusk' };
