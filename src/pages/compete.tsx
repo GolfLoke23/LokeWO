@@ -72,7 +72,7 @@ export function Compete({ app }: { app: App }) {
   const t = today(), from = period === 'week' ? weekStart(t) : period === 'month' ? t.slice(0, 8) + '01' : '';
   const dates = (m: Member, start = from) => Object.keys(m.days).filter(d => d >= start && d <= t);
   const me = list.find(m => m.me)!;
-  const share = async () => { const text = `Gå med i mitt lag i FITNESS OS. Lagkod: ${code}\n${location.origin}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(code); app.toast('Koden är kopierad') } } catch {} };
+  const share = async () => { const text = `Gå med i mitt lag i Level Up. Lagkod: ${code}\n${location.origin}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(code); app.toast('Koden är kopierad') } } catch {} };
   return <>
     <Head eyebrow={'Lag ' + code} strong={`${list.length} ${list.length === 1 ? 'medlem.' : 'medlemmar.'}`} soft={list.length < 2 ? 'Bjud in någon.' : 'Kör hårt.'}>
       <button className="btn" onClick={share}>Dela koden</button><button className="btn ghost" onClick={load}>Uppdatera</button></Head>

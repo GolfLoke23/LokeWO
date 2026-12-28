@@ -1,4 +1,4 @@
--- FITNESS OS schema. Run once in Supabase: SQL Editor > New query > paste > Run.
+-- Level Up schema. Run once in Supabase: SQL Editor > New query > paste > Run.
 create table public.profiles (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
   name text not null default '', sports text[] not null default '{}', weekly_target int not null default 3 check (weekly_target between 1 and 14),

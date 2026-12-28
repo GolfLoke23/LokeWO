@@ -1,4 +1,4 @@
-# FITNESS OS
+# Level Up
 
 Personal training web app: React + TypeScript, Supabase (auth + Postgres with row level security), no chart or UI libraries.
 

@@ -7,7 +7,7 @@ import { Card, Danger, Empty, Field, Form, Head, Seg } from '../ui';
 
 export function Auth({ cloud, recovery, initial, done }: { cloud: Cloud; recovery: boolean; initial: string; done: () => void }) {
   const [mode, set] = useState<'in' | 'up' | 'reset'>('in'), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [info, setInfo] = useState(initial), [show, setShow] = useState(false);
-  return <div className="center"><div className="card authcard"><p className="eyebrow">FITNESS OS</p><h1>{recovery ? 'Nytt lösenord.' : mode === 'up' ? 'Börja här.' : mode === 'reset' ? 'Återställ lösenord.' : 'Välkommen tillbaka.'}</h1>
+  return <div className="center"><div className="card authcard"><p className="eyebrow">Level Up</p><h1>{recovery ? 'Nytt lösenord.' : mode === 'up' ? 'Börja här.' : mode === 'reset' ? 'Återställ lösenord.' : 'Välkommen tillbaka.'}</h1>
     {!recovery && <Seg value={mode} set={(m: any) => { set(m); setInfo('') }} options={[['in', 'Logga in'], ['up', 'Skapa konto'], ['reset', 'Glömt?']]} />}
     <Form submit={recovery ? 'Spara lösenord' : mode === 'in' ? 'Logga in' : mode === 'up' ? 'Skapa konto' : 'Skicka återställningsmejl'} onSubmit={async () => {
       setInfo('');
@@ -33,7 +33,7 @@ export function Profile({ app }: { app: App }) {
   const importData = async (d: any, label: string) => {
     setBusy(label);
     try {
-      if (!d || !Array.isArray(d.workouts) || !Array.isArray(d.plans) || !Array.isArray(d.goals)) throw new Error('Filen är ingen säkerhetskopia från FITNESS OS.');
+      if (!d || !Array.isArray(d.workouts) || !Array.isArray(d.plans) || !Array.isArray(d.goals)) throw new Error('Filen är ingen säkerhetskopia från Level Up.');
       if (d.workouts.some((w: any) => !w.id || !/^\d{4}-\d\d-\d\d$/.test(w.date) || !Array.isArray(w.exercises))) throw new Error('Säkerhetskopian har ett trasigt pass.');
       for (const w of d.workouts) await app.save('workouts', w);
       for (const x of d.plans) await app.save('plans', x);
