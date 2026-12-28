@@ -69,7 +69,7 @@ export function Coach({ app }: { app: App }) {
     <Head eyebrow="Coach · läser bara det du loggat" strong={a.weak.length ? `${a.weak.length} att jobba på.` : 'Din coach.'} soft={a.good.length ? `${a.good.length} går bra.` : 'Fråga på.'} />
     <div className="grid wide">
       <Card title="Fråga coachen" className="chat">
-        <div className="msgs">{!msgs.length && <div className="bubble">Jag går igenom dina pass, mål och veckomål efter fasta träningsregler. Jag läser inte värdena från Apple Hälsa.</div>}
+        <div className="msgs">{!msgs.length && <div className="bubble">Jag går igenom dina pass, mål och veckomål efter fasta träningsregler.</div>}
           {msgs.map((m, i) => <div key={i} className={'bubble' + (m.me ? ' me' : '')}>{m.text}{m.plan && <button className="btn" disabled={m.added} onClick={() => addPlan(i)}>{m.added ? 'Tillagt' : 'Lägg i kalendern'}</button>}</div>)}
           {busy && <div className="bubble">Tänker…</div>}<div ref={end} /></div>
         <div className="chips">{['Veckosammanfattning', 'Vad går bra?', 'Var är jag svag?', 'Hur blir jag bättre?', 'Planera nästa vecka'].map(s => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>

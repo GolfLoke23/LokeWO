@@ -8,6 +8,7 @@ import { Training, WorkoutEditor } from './pages/training';
 import { Analytics, Calendar } from './pages/analytics';
 import { Goals, Coach } from './pages/goals';
 import { Profile, Auth } from './pages/profile';
+import { Compete } from './pages/compete';
 
 export type App = {
   data: Data; cloud: Cloud | null;
@@ -15,8 +16,8 @@ export type App = {
   saveProfile: (p: Data['profile']) => Promise<void>; reload: () => Promise<void>;
   edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void;
 };
-const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['cal', 'cal', 'Kalender'], ['goal', 'goals', 'Mål'], ['coach', 'coach', 'Coach'], ['me', 'profile', 'Profil']];
-const PAGES: any = { home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, profile: Profile };
+const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['cal', 'cal', 'Kalender'], ['goal', 'goals', 'Mål'], ['trophy', 'compete', 'Tävla'], ['coach', 'coach', 'Coach'], ['me', 'profile', 'Profil']];
+const PAGES: any = { home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, compete: Compete, profile: Profile };
 const pageFromHash = () => { const h = location.hash.slice(1); return NAV.some(n => n[1] === h) || h === 'home' ? h : 'home' };
 
 const Scene = () => <svg className="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden>

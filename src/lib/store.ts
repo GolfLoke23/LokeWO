@@ -12,7 +12,7 @@ export const kv = {
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)));
 
 const KEY = 'fos.data.v1';
-export const readLocal = (): Data => ({ profile: { ...emptyProfile }, workouts: [], plans: [], goals: [], ...(kv.get(KEY) || {}), health: [], healthLink: null });
+export const readLocal = (): Data => ({ profile: { ...emptyProfile }, workouts: [], plans: [], goals: [], ...(kv.get(KEY) || {}) });
 export const localStore: Store = {
   async load() { return readLocal() },
   async save(t, row) { const d: any = readLocal(); const i = d[t].findIndex((r: any) => r.id === row.id); i < 0 ? d[t].push(row) : (d[t][i] = row); kv.set(KEY, d) },
@@ -55,16 +55,15 @@ export function supabase(cfg: Config) {
 
   const store: Store = {
     async load() {
-      const [p, w, plans, goals, health, links] = await Promise.all([
+      const [p, w, plans, goals] = await Promise.all([
         all('profiles?select=*'),
         all('workouts?select=*,workout_exercises(name,position,exercise_sets(reps,weight,position))&order=date.desc,id'),
         all('plans?select=*&order=date,id'), all('goals?select=*&order=start_date,id'),
-        all('health_days?select=date,steps,resting_hr,active_kcal,weight_kg&order=date'), all('health_tokens?select=created_at,last_used'),
       ]);
       const pos = (a: any, b: any) => a.position - b.position;
       const workouts: Workout[] = w.map(({ workout_exercises, user_id, created_at, ...x }) => ({ ...x, distance_km: num(x.distance_km), exercises: (workout_exercises || []).sort(pos).map((e: any) => ({ name: e.name, sets: e.exercise_sets.sort(pos).map((s: any) => ({ reps: s.reps, weight: num(s.weight) })) })) }));
       const strip = ({ user_id, created_at, ...x }: any) => x;
-      return { health: health.map((h: any) => ({ ...h, weight_kg: num(h.weight_kg) })), healthLink: links[0] ?? null, profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
+      return { profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
     },
     async save(t, row) {
       if (t === 'workouts') await rest('rpc/save_workout', { method: 'POST', body: JSON.stringify({ w: row }) });
@@ -78,7 +77,9 @@ export function supabase(cfg: Config) {
     store, token,
     url: base, key: cfg.key,
     async rpc(name: string) { return rest('rpc/' + name, { method: 'POST', body: '{}' }) },
-    async deleteHealth() { await rest('health_days?date=gte.2000-01-01', { method: 'DELETE' }) },
+    async team(): Promise<{ code: string } | null> { return (await rest(`team_members?select=code&user_id=eq.${session!.user.id}`))[0] ?? null },
+    async joinTeam(name: string, code: string, challenge: number) { await rest('team_members?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: session!.user.id, name, code, challenge }) }) },
+    leaveTeam: async () => { await rest(`team_members?user_id=eq.${session!.user.id}`, { method: 'DELETE' }) },
     get session() { return session },
     async signIn(email: string, password: string) { keep(await auth('token?grant_type=password', { email, password })) },
     async signUp(email: string, password: string) { const r = await auth(`signup?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email, password }); if (r.access_token) { keep(r); return true } if ((r.identities ?? r.user?.identities)?.length === 0) throw new Error('Det finns redan ett konto med den e-posten. Logga in, eller välj Glömt?'); return false },

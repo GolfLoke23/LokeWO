@@ -62,6 +62,6 @@ export function answer(q: string, d: Data): { text: string; plan?: Plan[] } {
   if (/svag|saknas|balans|problem/i.test(q)) return { text: list('Fokusera på:', a.weak, 'Jag ser ingen tydlig svaghet i det du loggat.') };
   if (/går bra|framsteg|stark|utveckl/i.test(q)) return { text: list('Det här går bra:', a.good, 'För lite historik för att bekräfta framsteg.') };
   if (/tips|bättre|förbättr|råd/i.test(q)) return { text: list('Förslag:', a.tips, '') };
-  if (/sömn|sova|kalori|puls|hrv|återhämt|vikt/i.test(q)) return { text: 'Jag använder bara dina loggade pass, mål och veckomål. Jag läser inte Apple Hälsa, så jag kan inte bedöma sömn, HRV, återhämtning eller vikt.' };
+  if (/sömn|sova|kalori|puls|hrv|återhämt|vikt/i.test(q)) return { text: 'Jag använder bara dina loggade pass, mål och veckomål. Jag kan därför inte bedöma sömn, HRV, återhämtning eller vikt.' };
   return { text: 'Jag kan göra veckosammanfattning, framsteg, svagheter, förslag och planera nästa vecka. Prova någon av knapparna.' };
 }

@@ -3,7 +3,6 @@ import type { App } from '../app';
 import { TL, TYPES } from '../lib/types';
 import { builtInConfig, Cloud, getConfig, kv, readLocal } from '../lib/store';
 import { fmt, nice, records, today } from '../lib/stats';
-import { HealthSetup } from '../health';
 import { Card, Danger, Empty, Field, Form, Head, Seg } from '../ui';
 
 export function Auth({ cloud, recovery, initial, done }: { cloud: Cloud; recovery: boolean; initial: string; done: () => void }) {
@@ -57,7 +56,6 @@ export function Profile({ app }: { app: App }) {
       </Form></Card>
       <div>
         <Card title="Utseende"><Seg value={data.profile.theme} set={(theme: string) => app.saveProfile({ ...data.profile, theme }).catch(() => {})} options={[['dusk', 'Skymning'], ['fjord', 'Fjord'], ['night', 'Natt']]} /></Card>
-        <HealthSetup app={app} />
         <Card title="Din data"><p className="muted">{fmt(data.workouts.length)} pass · {data.plans.length} planerade dagar · {data.goals.length} mål</p>
           <div className="btnrow"><button className="btn ghost" onClick={exportData}>{framed ? 'Kopiera säkerhetskopia' : 'Exportera säkerhetskopia'}</button>
             <label className="btn ghost">{busy === 'file' ? 'Importerar…' : 'Importera säkerhetskopia'}<input type="file" accept="application/json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { await importData(JSON.parse(await f.text()), 'file') } catch { app.toast('Kunde inte läsa filen.') } }} /></label>

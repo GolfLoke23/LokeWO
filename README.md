@@ -29,4 +29,4 @@ so turn off new sign-ups in Supabase after creating yours.
     supabase     database schema and security policies
     api/coach.js optional server function
 
-The previous app (Level Up) is kept in the branch `level-up-backup`. Apple Health import: `supabase/health.sql`.
+The previous app (Level Up) is kept in the branch `level-up-backup`. Competition: `supabase/compete.sql`.

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { App } from '../app';
 import { addDays, buckets, consistency, fmt, goalProgress, nice, records, sum, today, volume, weekStart, weekStreak } from '../lib/stats';
-import { HealthCard } from '../health';
 import { TL } from '../lib/types';
 import { Bars, Bar, Card, Empty, Head, Heatmap, Ring, Seg, Stat } from '../ui';
 
@@ -33,7 +32,6 @@ export function Dashboard({ app }: { app: App }) {
       <Card title="Den här veckan" className="center-col"><Ring pct={profile.weekly_target ? cur.count / profile.weekly_target : 0} label={`${cur.count}/${profile.weekly_target}`} sub="pass" />
         <div className="weekdots">{['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((l, i) => { const d = addDays(weekStart(today()), i); return <span key={i} className={(days[d] ? 'done ' : '') + (d === today() ? 'now' : '')}>{l}</span> })}</div></Card>
     </div>
-    <HealthCard app={app} />
     <Card title="Dagarna du tränat" aside={<span className="pill">Senaste året · minuter per dag</span>}><Heatmap days={days} today={today()} addDays={addDays} nice={nice} start={addDays(weekStart(today()), -52 * 7)} /></Card>
     <div className="grid three">
       <Card title="Senaste passen" aside={<button className="link" onClick={() => app.go('train')}>Alla</button>}>{ws.length ? <ul className="list">{[...ws].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(w => <li key={w.id}><button onClick={() => app.edit(w)}><span><b>{w.title}</b><small>{nice(w.date)} · {TL[w.type]}</small></span><em>{volume(w) ? fmt(volume(w)) + ' kg' : w.distance_km ? fmt(w.distance_km, 1) + ' km' : w.duration_min ? w.duration_min + ' min' : ''}</em></button></li>)}</ul> : <Empty title="Inget loggat">Tryck + för att lägga till ett pass.</Empty>}</Card>
