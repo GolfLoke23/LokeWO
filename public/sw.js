@@ -1,5 +1,5 @@
 // Network first, cached copy when offline. Also clears the previous app's caches.
-const VERSION = 'level-up-v5';
+const VERSION = 'level-up-v6';
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(['./', 'manifest.webmanifest'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

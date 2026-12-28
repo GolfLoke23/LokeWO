@@ -38,7 +38,8 @@ function PlanEditor({ app, plan, close }: { app: App; plan: Plan; close: () => v
     <Form extra={exists && <Danger onConfirm={async () => { try { await app.remove('plans', p.id); close() } catch {} }} />} onSubmit={async () => { await app.save('plans', p.kind === 'rest' ? { ...p, time: null, type: '', title: p.title.trim() || 'Vilodag', workout_id: null } : { ...p, time: p.time || null, type: p.type || 'Strength', title: p.title.trim() || SESSION[p.type || 'Strength'] }); close() }}>
       <Seg value={p.kind} set={(kind: Plan['kind']) => up({ kind, title: '' })} options={[['workout', 'Träning'], ['rest', 'Vilodag']]} />
       <div className="fields"><Field label="Datum"><input type="date" required value={p.date} onChange={e => up({ date: e.target.value })} /></Field>
-        {p.kind === 'workout' && <Field label="Tid (valfritt)"><input type="time" value={p.time || ''} onChange={e => up({ time: e.target.value })} /></Field>}
+        {p.kind === 'workout' && <div className="timepick"><Field label="Vilken tid ska du träna?" wide><input type="time" value={p.time || ''} onChange={e => up({ time: e.target.value })} /></Field>
+          <div className="chips">{['07:00', '12:00', '17:00', '19:00'].map(t => <button type="button" key={t} className={p.time === t ? 'on' : ''} onClick={() => up({ time: p.time === t ? null : t })}>{t}</button>)}</div></div>}
         {p.kind === 'workout' && <Field label="Typ"><select value={p.type || 'Strength'} onChange={e => up({ type: e.target.value })}>{TYPES.map(t => <option key={t} value={t}>{TL[t]}</option>)}</select></Field>}
         <Field label="Namn" wide><input value={p.title} maxLength={80} onChange={e => up({ title: e.target.value })} /></Field>
         <Field label="Anteckningar" wide><textarea rows={3} value={p.notes} maxLength={2000} onChange={e => up({ notes: e.target.value })} /></Field></div>
