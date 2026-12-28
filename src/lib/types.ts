@@ -1,7 +1,7 @@
 export type SetRow = { reps: number | null; weight: number | null };
 export type Exercise = { name: string; sets: SetRow[] };
 export type Workout = { id: string; date: string; type: string; title: string; duration_min: number | null; distance_km: number | null; rpe: number | null; avg_hr: number | null; calories: number | null; notes: string; exercises: Exercise[] };
-export type Plan = { id: string; date: string; kind: 'workout' | 'rest'; type: string; title: string; notes: string; workout_id: string | null; time?: string | null };
+export type Plan = { id: string; date: string; kind: 'workout' | 'rest'; type: string; title: string; notes: string; workout_id: string | null; time?: string | null; end_time?: string | null };
 export type GoalKind = 'manual' | 'sessions' | 'volume' | 'distance' | 'lift';
 export type Goal = { id: string; title: string; kind: GoalKind; exercise: string | null; unit: string; start_value: number; target: number; current_value: number; start_date: string; deadline: string | null };
 export type Profile = { name: string; sports: string[]; weekly_target: number; focus: string; theme: string };

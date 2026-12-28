@@ -63,7 +63,7 @@ export function supabase(cfg: Config) {
       const pos = (a: any, b: any) => a.position - b.position;
       const workouts: Workout[] = w.map(({ workout_exercises, user_id, created_at, ...x }) => ({ ...x, distance_km: num(x.distance_km), exercises: (workout_exercises || []).sort(pos).map((e: any) => ({ name: e.name, sets: e.exercise_sets.sort(pos).map((s: any) => ({ reps: s.reps, weight: num(s.weight) })) })) }));
       const strip = ({ user_id, created_at, ...x }: any) => x;
-      return { profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip).map((p: any) => ({ ...p, time: p.time?.slice(0, 5) ?? null })), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
+      return { profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip).map((p: any) => ({ ...p, time: p.time?.slice(0, 5) ?? null, end_time: p.end_time?.slice(0, 5) ?? null })), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
     },
     async save(t, row) {
       if (t === 'workouts') await rest('rpc/save_workout', { method: 'POST', body: JSON.stringify({ w: row }) });

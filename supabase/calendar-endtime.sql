@@ -1,0 +1,13 @@
+-- Own end time on plans; the phone feed uses it (one hour if empty).
+alter table public.plans add column end_time time;
+
+create or replace function public.calendar_feed(k text) returns text language sql stable security definer set search_path = public as $$
+  select 'BEGIN:VCALENDAR' || E'\r\nVERSION:2.0\r\nPRODID:-//Level Up//SV\r\nX-WR-CALNAME:Level Up\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n'
+    || coalesce((select string_agg('BEGIN:VEVENT' || E'\r\nUID:' || p.id || E'@levelup\r\nDTSTAMP:' || to_char(now() at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"') || E'\r\n'
+      || case when p.time is null then 'DTSTART;VALUE=DATE:' || to_char(p.date, 'YYYYMMDD')
+         else 'DTSTART:' || to_char(p.date + p.time, 'YYYYMMDD"T"HH24MISS') || E'\r\nDTEND:' || to_char(p.date + coalesce(p.end_time, p.time + interval '1 hour'), 'YYYYMMDD"T"HH24MISS') end
+      || E'\r\nSUMMARY:' || replace(replace(replace(regexp_replace(p.title, '[\r\n]+', ' ', 'g'), '\', '\\'), ';', '\;'), ',', '\,') || E'\r\nEND:VEVENT\r\n', '' order by p.date, p.time)
+      from plans p where p.user_id = f.user_id and p.kind = 'workout' and p.date > current_date - 60), '')
+    || E'END:VCALENDAR\r\n'
+  from calendar_feeds f where f.token = k
+$$;
