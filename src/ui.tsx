@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const P: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z', train: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12', stats: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
@@ -18,7 +19,8 @@ export const Field = ({ label, children, wide }: any) => <label className={'fiel
 
 export function Modal({ title, close, children }: any) {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && close(); addEventListener('keydown', f); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', f); document.body.style.overflow = '' } }, []);
-  return <div className="veil"><div className="modal" role="dialog" aria-label={title}><header><h2>{title}</h2><button className="icon" onClick={close} aria-label="Stäng"><Icon n="x" /></button></header>{children}</div></div>;
+  // Portal: inside <main> the sheet would sit underneath the bottom menu.
+  return createPortal(<div className="veil"><div className="modal" role="dialog" aria-label={title}><header><h2>{title}</h2><button className="icon" onClick={close} aria-label="Stäng"><Icon n="x" /></button></header>{children}</div></div>, document.querySelector('[data-theme]') || document.body);
 }
 /** Two-step delete button: first tap arms, second tap confirms. */
 export function Danger({ onConfirm, label = 'Ta bort' }: { onConfirm: () => void; label?: string }) {

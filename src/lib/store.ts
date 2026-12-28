@@ -58,12 +58,12 @@ export function supabase(cfg: Config) {
       const [p, w, plans, goals] = await Promise.all([
         all('profiles?select=*'),
         all('workouts?select=*,workout_exercises(name,position,exercise_sets(reps,weight,position))&order=date.desc,id'),
-        all('plans?select=*&order=date,id'), all('goals?select=*&order=start_date,id'),
+        all('plans?select=*&order=date,time,id'), all('goals?select=*&order=start_date,id'),
       ]);
       const pos = (a: any, b: any) => a.position - b.position;
       const workouts: Workout[] = w.map(({ workout_exercises, user_id, created_at, ...x }) => ({ ...x, distance_km: num(x.distance_km), exercises: (workout_exercises || []).sort(pos).map((e: any) => ({ name: e.name, sets: e.exercise_sets.sort(pos).map((s: any) => ({ reps: s.reps, weight: num(s.weight) })) })) }));
       const strip = ({ user_id, created_at, ...x }: any) => x;
-      return { profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
+      return { profile: p[0] ? { ...emptyProfile, ...strip(p[0]) } : { ...emptyProfile }, workouts, plans: plans.map(strip).map((p: any) => ({ ...p, time: p.time?.slice(0, 5) ?? null })), goals: goals.map(g => ({ ...strip(g), start_value: +g.start_value, target: +g.target, current_value: +g.current_value })) };
     },
     async save(t, row) {
       if (t === 'workouts') await rest('rpc/save_workout', { method: 'POST', body: JSON.stringify({ w: row }) });
@@ -77,6 +77,9 @@ export function supabase(cfg: Config) {
     store, token,
     url: base, key: cfg.key,
     async rpc(name: string) { return rest('rpc/' + name, { method: 'POST', body: '{}' }) },
+    async feed(): Promise<string | null> { return (await rest('calendar_feeds?select=token'))[0]?.token ?? null },
+    createFeed: async () => { await rest('calendar_feeds', { method: 'POST', body: JSON.stringify({ user_id: session!.user.id }) }) },
+    deleteFeed: async () => { await rest(`calendar_feeds?user_id=eq.${session!.user.id}`, { method: 'DELETE' }) },
     async team(): Promise<{ code: string } | null> { return (await rest(`team_members?select=code&user_id=eq.${session!.user.id}`))[0] ?? null },
     async joinTeam(name: string, code: string, challenge: number) { await rest('team_members?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: session!.user.id, name, code, challenge }) }) },
     leaveTeam: async () => { await rest(`team_members?user_id=eq.${session!.user.id}`, { method: 'DELETE' }) },

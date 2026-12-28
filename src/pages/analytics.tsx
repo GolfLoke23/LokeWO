@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { App } from '../app';
 import { Plan, TL, TYPES } from '../lib/types';
 import { uid } from '../lib/store';
+import { PhoneCalendar } from '../phonecal';
 import { SESSION } from '../lib/types';
 import { addDays, buckets, fmt, iso, lifts, nice, parseDay, records, sum, today, volume, weekStart } from '../lib/stats';
 import { Bar, Bars, Card, Danger, Empty, Field, Form, Head, Icon, Line, Modal, Seg } from '../ui';
@@ -34,9 +35,10 @@ export function Analytics({ app }: { app: App }) {
 function PlanEditor({ app, plan, close }: { app: App; plan: Plan; close: () => void }) {
   const [p, set] = useState(plan); const exists = app.data.plans.some(x => x.id === p.id); const up = (x: Partial<Plan>) => set({ ...p, ...x });
   return <Modal title={exists ? 'Ändra plan' : 'Planera en dag'} close={close}>
-    <Form extra={exists && <Danger onConfirm={async () => { try { await app.remove('plans', p.id); close() } catch {} }} />} onSubmit={async () => { await app.save('plans', p.kind === 'rest' ? { ...p, type: '', title: p.title.trim() || 'Vilodag', workout_id: null } : { ...p, type: p.type || 'Strength', title: p.title.trim() || SESSION[p.type || 'Strength'] }); close() }}>
+    <Form extra={exists && <Danger onConfirm={async () => { try { await app.remove('plans', p.id); close() } catch {} }} />} onSubmit={async () => { await app.save('plans', p.kind === 'rest' ? { ...p, time: null, type: '', title: p.title.trim() || 'Vilodag', workout_id: null } : { ...p, time: p.time || null, type: p.type || 'Strength', title: p.title.trim() || SESSION[p.type || 'Strength'] }); close() }}>
       <Seg value={p.kind} set={(kind: Plan['kind']) => up({ kind, title: '' })} options={[['workout', 'Träning'], ['rest', 'Vilodag']]} />
       <div className="fields"><Field label="Datum"><input type="date" required value={p.date} onChange={e => up({ date: e.target.value })} /></Field>
+        {p.kind === 'workout' && <Field label="Tid (valfritt)"><input type="time" value={p.time || ''} onChange={e => up({ time: e.target.value })} /></Field>}
         {p.kind === 'workout' && <Field label="Typ"><select value={p.type || 'Strength'} onChange={e => up({ type: e.target.value })}>{TYPES.map(t => <option key={t} value={t}>{TL[t]}</option>)}</select></Field>}
         <Field label="Namn" wide><input value={p.title} maxLength={80} onChange={e => up({ title: e.target.value })} /></Field>
         <Field label="Anteckningar" wide><textarea rows={3} value={p.notes} maxLength={2000} onChange={e => up({ notes: e.target.value })} /></Field></div>
@@ -69,7 +71,7 @@ export function Calendar({ app }: { app: App }) {
       <Card title={nice(day, { weekday: 'long', day: 'numeric', month: 'long' })}>
         <ul className="list plain">
           {workouts.filter(w => w.date === day).map(w => <li key={w.id}><div className="row"><span><b>{w.title}</b><small>Genomfört · {TL[w.type]}</small></span><button className="link" onClick={() => app.edit(w)}>Ändra</button></div></li>)}
-          {plans.filter(p => p.date === day).map(p => <li key={p.id}><div className="row"><span><b>{p.title}</b><small>{p.kind === 'rest' ? 'Vila' : p.workout_id ? 'Planen genomförd' : 'Planerat · ' + TL[p.type]}{p.notes && ' · ' + p.notes}</small></span><span>{p.kind === 'workout' && !p.workout_id && p.date <= today() && <button className="link" onClick={() => app.edit(undefined, p)}>Logga</button>} <button className="link" onClick={() => setEditing(p)}>Ändra</button></span></div></li>)}
+          {plans.filter(p => p.date === day).map(p => <li key={p.id}><div className="row"><span><b>{p.time ? p.time + ' ' : ''}{p.title}</b><small>{p.kind === 'rest' ? 'Vila' : p.workout_id ? 'Planen genomförd' : 'Planerat · ' + TL[p.type]}{p.notes && ' · ' + p.notes}</small></span><span>{p.kind === 'workout' && !p.workout_id && p.date <= today() && <button className="link" onClick={() => app.edit(undefined, p)}>Logga</button>} <button className="link" onClick={() => setEditing(p)}>Ändra</button></span></div></li>)}
         </ul>
         {!workouts.some(w => w.date === day) && !plans.some(p => p.date === day) && <Empty title="Inget den här dagen" />}
         <button className="btn block" onClick={() => setEditing(blank(day))}>Planera dagen</button>
@@ -78,8 +80,9 @@ export function Calendar({ app }: { app: App }) {
     <Card title={`Veckoplan · från ${nice(wk, { day: 'numeric', month: 'short' })}`} aside={<><span className="pill">{done} klara · {wkPlans.filter(p => p.kind === 'workout').length} planerade</span><button className="btn ghost" disabled={!wkPlans.length || busy} onClick={copy}>{busy ? 'Kopierar…' : 'Kopiera till nästa vecka'}</button></>}>
       <div className="weekplan">{week.map(d => <div key={d} className={d === today() ? 'now' : ''}><b>{nice(d, { weekday: 'short', day: 'numeric' })}</b>
         {workouts.filter(w => w.date === d).map(w => <button key={w.id} className="done" onClick={() => app.edit(w)}>{w.title}</button>)}
-        {plans.filter(p => p.date === d && !p.workout_id).map(p => <button key={p.id} className={p.kind === 'rest' ? 'rest' : 'plan'} onClick={() => setEditing(p)}>{p.title}</button>)}
+        {plans.filter(p => p.date === d && !p.workout_id).map(p => <button key={p.id} className={p.kind === 'rest' ? 'rest' : 'plan'} onClick={() => setEditing(p)}>{p.time ? p.time + ' ' : ''}{p.title}</button>)}
         <button className="add" aria-label={'Lägg till plan ' + d} onClick={() => setEditing(blank(d))}>+</button></div>)}</div></Card>
+    <PhoneCalendar app={app} />
     {editing && <PlanEditor app={app} plan={editing} close={() => setEditing(null)} />}
   </>;
 }
