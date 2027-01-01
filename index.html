@@ -63,10 +63,16 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 button.ghost{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .hint{font-size:13px;color:var(--mute);min-height:0}
 .hint:empty{display:none}
-.sethead,.setrow{display:grid;grid-template-columns:34px 1fr 1fr 40px;gap:8px;align-items:center}
+.sethead,.setrow{display:grid;grid-template-columns:26px 68px 1fr 1fr 48px;gap:8px;align-items:center}
 .sethead{font-size:12px;color:var(--mute)}
 .setrow{margin-bottom:8px}
-.sethead.nw,.setrow.nw{grid-template-columns:34px 1fr 40px}
+.sethead.nw,.setrow.nw{grid-template-columns:26px 68px 1fr 48px}
+.setrow{margin-bottom:8px;padding:4px;border-radius:14px;border:1px solid transparent}
+.setrow.done{background:rgba(var(--rgb),.12);border-color:rgba(var(--rgb),.35)}
+.setrow .si{width:100%;min-width:0;text-align:center;font-size:20px;font-weight:700;padding:12px 2px}
+.setrow .prev{padding:8px 2px;font-size:13px;color:var(--mute);background:transparent;border:1px dashed var(--line);border-radius:10px;min-height:44px}
+.setrow .ok{width:48px;height:48px;padding:0;font-size:22px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.setrow.done .ok{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .setrow .n{font-weight:700;color:var(--mute);text-align:center}
 .setrow button{padding:8px;background:transparent;color:var(--mute);font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -420,9 +426,9 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
         <details class="exinfo" id="g-info" hidden><summary>ℹ️ Så gör du övningen</summary><div id="g-info-t"></div></details>
         <div class="hint" id="g-hint"></div>
         <div>
-          <div class="sethead" id="g-head"><span>Set</span><span>Vikt (kg)</span><span>Reps</span><span></span></div>
+          <div class="sethead" id="g-head"></div>
           <div id="g-sets"></div>
-          <button class="ghost" id="g-add" style="width:100%">+ Lägg till set</button>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px"><button class="ghost" id="g-add">+ Lägg till set</button><button class="ghost" id="g-rm" aria-label="Ta bort sista setet">− Ta bort</button></div>
         </div>
         <button class="primary" id="g-save">Spara övning</button>
         <button type="button" id="g-finish" hidden>🏁 Avsluta passet och se medaljer</button>
@@ -725,16 +731,33 @@ function stepper(val, step, label, mode, onChange){
   return h('div',{class:'stepper'}, minus, inp, plus);
 }
 const noWeight = n => { const i = exInfo(n); return !!(i && i.group === 'Golf'); };
+let gPrev = [];
+function setInput(val, mode, label, onChange){
+  const inp = h('input',{class:'si', inputmode:mode, enterkeyhint:'next', placeholder:'0', 'aria-label':label, autocomplete:'off'});
+  inp.value = val;
+  inp.addEventListener('focus', () => setTimeout(() => { try { inp.select(); } catch (e) {} }, 0));
+  inp.addEventListener('input', () => onChange(inp.value));
+  return inp;
+}
 function drawSets(){
   const nw = noWeight(gEx), hd = $('#g-head');
-  if (hd) { hd.classList.toggle('nw', nw); hd.replaceChildren(...(nw ? ['Set','Repetitioner',''] : ['Set','Vikt (kg)','Reps','']).map(t => h('span',{}, t))); }
+  if (hd) { hd.classList.toggle('nw', nw); hd.replaceChildren(...(nw ? ['Set','Förra','Reps',''] : ['Set','Förra','kg','Reps','']).map(t => h('span',{}, t))); }
   $('#g-sets').replaceChildren(...gSets.map((s,i) => {
-    const rm = h('button',{'aria-label':'Ta bort set ' + (i+1), type:'button'}, '✕');
-    rm.addEventListener('click', () => { if (gSets.length > 1) { gSets.splice(i,1); drawSets(); } });
+    const pv = gPrev[i] || gPrev[gPrev.length - 1] || null;
     if (nw) s.kg = '';
-    return h('div',{class:'setrow' + (nw ? ' nw' : '')}, h('span',{class:'n'}, String(i+1)),
-      ...(nw ? [] : [stepper(s.kg, 2.5, 'Vikt set ' + (i+1), 'decimal', v => { s.kg = v; })]),
-      stepper(s.reps, 1, 'Reps set ' + (i+1), 'numeric', v => { s.reps = v; }), rm);
+    const row = h('div',{class:'setrow' + (nw ? ' nw' : '') + (s.done ? ' done' : '')});
+    const prevBtn = h('button',{type:'button', class:'prev', 'aria-label': pv ? 'Kopiera förra gången: ' + (nw ? pv.reps + ' reps' : (pv.kg ? fmtNum(pv.kg) : 0) + ' kg gånger ' + pv.reps) : 'Ingen tidigare data'}, pv ? (nw ? pv.reps : (pv.kg ? fmtNum(pv.kg) : 'kv') + '×' + pv.reps) : '–');
+    const kg = nw ? null : setInput(s.kg, 'decimal', 'Vikt set ' + (i+1), v => { s.kg = v; });
+    const reps = setInput(s.reps, 'numeric', 'Reps set ' + (i+1), v => { s.reps = v; });
+    prevBtn.addEventListener('click', () => { if (!pv) return; if (kg) { s.kg = pv.kg ? fmtNum(pv.kg) : ''; kg.value = s.kg; } s.reps = String(pv.reps); reps.value = s.reps; });
+    const ok = h('button',{type:'button', class:'ok', 'aria-pressed':String(!!s.done), 'aria-label':'Klart set ' + (i+1)}, '✓');
+    ok.addEventListener('click', () => {
+      s.done = !s.done;
+      if (s.done) { if (!s.reps && pv) { s.reps = String(pv.reps); } if (!nw && !s.kg && pv && pv.kg) { s.kg = fmtNum(pv.kg); } if (window.startRest) startRest(); }
+      drawSets();
+    });
+    row.append(h('span',{class:'n'}, String(i+1)), prevBtn, ...(nw ? [] : [kg]), reps, ok);
+    return row;
   }));
 }
 function lastSessionFor(name){ const s = sessionsFor(name); return s.length ? s[s.length-1] : null; }
@@ -744,6 +767,7 @@ function chooseExercise(name){
   const known = exInfo(name) || exerciseNames().find(n => exKey(n) === exKey(name));
   gEx = known ? (known.name || known) : name;
   const last = lastSessionFor(gEx);
+  gPrev = last ? last.sets.map(s => ({kg: s.kg || 0, reps: s.reps})) : [];
   gSets = last ? last.sets.map(s => ({kg: s.kg ? fmtNum(s.kg) : '', reps:String(s.reps)})) : defaultSets();
   drawSets(); renderGymPicker();
   window.scrollTo(0, 0);
@@ -1100,11 +1124,12 @@ function renderPlan(){
 function saveGym(){
   const exercise = gEx.trim();
   const date = $('#g-date').value || today();
-  const sets = gSets.map(s => ({kg: num(s.kg) || 0, reps: Math.round(num(s.reps))})).filter(s => s.reps > 0);
+  const anyDone = gSets.some(s => s.done);
+  const sets = gSets.filter(s => !anyDone || s.done).map(s => ({kg: num(s.kg) || 0, reps: Math.round(num(s.reps))})).filter(s => s.reps > 0);
   if (!exercise) { toast('Välj en övning först'); return; }
   if (!sets.length) { toast('Fyll i minst ett set med reps'); return; }
   store.save({id:newId(), type:'gym', date, exercise, sets, createdAt: Date.now()})
-    .then(() => { toast('Sparat ✓ Välj nästa övning, eller avsluta passet'); if (window.startRest) startRest(); })
+    .then(() => { toast('Sparat ✓ Välj nästa övning, eller avsluta passet'); if (!anyDone && window.startRest) startRest(); })
     .catch(() => toast('Kunde inte spara, försök igen'));
   gEx = ''; gQuery = ''; $('#g-search').value = ''; gSets = defaultSets();
   drawSets(); renderGymPicker();
@@ -2356,7 +2381,8 @@ function start(d){
   $('#g-change').addEventListener('click', () => { gEx = ''; renderGymPicker(); });
   $('#s-qmin').replaceChildren(...[20,30,45,60,90].map(m => { const b = h('button',{class:'chip', type:'button'}, m + ' min'); b.addEventListener('click', () => { $('#s-min').value = String(m); }); return b; }));
   document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { const q = b.dataset.q; if (q === 'rem') { openReminders(); return; } setTab(q); if (q === 'cal') openEvent('new', today()); window.scrollTo(0,0); }));
-  $('#g-add').addEventListener('click', () => { const l = gSets[gSets.length-1] || {kg:'',reps:''}; gSets.push({kg:l.kg, reps:l.reps}); drawSets(); });
+  $('#g-rm').addEventListener('click', () => { if (gSets.length > 1) { gSets.pop(); drawSets(); } });
+  $('#g-add').addEventListener('click', () => { const l = gSets[gSets.length-1] || {kg:'',reps:''}; gSets.push({kg:l.kg, reps:l.reps}); drawSets(); const ins = document.querySelectorAll('#g-sets .si'); if (ins.length) ins[ins.length - (noWeight(gEx) ? 1 : 2)].scrollIntoView({block:'center'}); });
   $('#g-save').addEventListener('click', saveGym);
   $('#g-golf').addEventListener('change', e => { store.save({id:'setting-golf', type:'setting', key:'golf', on:e.target.checked, createdAt:Date.now()}).catch(() => toast('Kunde inte spara')); });
   $('#g-finish').addEventListener('click', finishPass);
