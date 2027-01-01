@@ -25,8 +25,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gdate{display:grid;gap:6px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .gdate label{font-weight:700}
 .gdate-row{display:flex;gap:8px;align-items:center}
-.gdate-row input{flex:1;min-width:0}
+.gdate-row input{flex:1 1 0;min-width:0;width:0}
+.gdate-row button{flex:none;padding:10px 12px}
 .gdate-row button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fold{margin:0 0 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:'›';color:var(--mute);font-size:20px;transition:transform .2s}
+.fold[open]>summary::after{transform:rotate(90deg)}
+.fold>div,.fold>label{padding:0 12px 12px}
+.fold.small{background:none;border:0;margin:8px 0 0}.fold.small>summary{padding:6px 2px;font-weight:500;color:var(--mute);font-size:14px}
+.menu{display:grid;gap:10px;margin-bottom:16px}
+.menu button{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.menu button span{grid-row:1/3;font-size:26px}
+.menu button i{font-style:normal;color:var(--mute);font-size:13px}
+#g-save{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#v-today .wzbtn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.weekline{display:flex;gap:10px;align-items:center;margin:0 2px 12px;color:var(--mute);font-size:15px}
+.weekline b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -46,10 +63,16 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 button.ghost{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .hint{font-size:13px;color:var(--mute);min-height:0}
 .hint:empty{display:none}
-.sethead,.setrow{display:grid;grid-template-columns:34px 1fr 1fr 40px;gap:8px;align-items:center}
+.sethead,.setrow{display:grid;grid-template-columns:26px 68px 1fr 1fr 48px;gap:8px;align-items:center}
 .sethead{font-size:12px;color:var(--mute)}
 .setrow{margin-bottom:8px}
-.sethead.nw,.setrow.nw{grid-template-columns:34px 1fr 40px}
+.sethead.nw,.setrow.nw{grid-template-columns:26px 68px 1fr 48px}
+.setrow{margin-bottom:8px;padding:4px;border-radius:14px;border:1px solid transparent}
+.setrow.done{background:rgba(var(--rgb),.12);border-color:rgba(var(--rgb),.35)}
+.setrow .si{width:100%;min-width:0;text-align:center;font-size:20px;font-weight:700;padding:12px 2px}
+.setrow .prev{padding:8px 2px;font-size:13px;color:var(--mute);background:transparent;border:1px dashed var(--line);border-radius:10px;min-height:44px}
+.setrow .ok{width:48px;height:48px;padding:0;font-size:22px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.setrow.done .ok{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .setrow .n{font-weight:700;color:var(--mute);text-align:center}
 .setrow button{padding:8px;background:transparent;color:var(--mute);font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -287,22 +310,26 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
   <header><div><div class="brand"><span class="logo"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" style="filter:drop-shadow(0 0 6px rgba(var(--rgb),.6))"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs><g fill="url(#lgh)" stroke="none"><rect x="7" y="22" width="8" height="20" rx="3"/><rect x="15" y="17" width="9" height="30" rx="3"/><rect x="40" y="17" width="9" height="30" rx="3"/><rect x="49" y="22" width="8" height="20" rx="3"/><rect x="24" y="29" width="16" height="6" rx="2"/></g></svg></span>LEVEL UP</div><h1 id="title">Idag</h1></div><div id="status">Laddar…</div></header>
 
   <section id="v-today">
-    <div class="quick">
-      <button data-q="gym"><span>🏋️</span>Logga träning</button>
-      <button data-q="cal"><span>📅</span>Planera</button>
-      <button data-q="log"><span>📓</span>Minne</button>
-      <button data-q="rem"><span>🔔</span>Påminnelser</button>
-    </div>
-    <button type="button" class="primary wzbtn" id="t-wz">✨ Bygg dagens pass</button>
+    <button type="button" class="primary wzbtn" id="t-log">🏋️ Logga träning</button>
+    <div id="t-week"></div>
     <div id="t-nudges"></div>
-    <div class="card" id="coach"></div>
-    <h2>Idag i kalendern</h2>
     <div id="t-rec"></div>
-    <div id="t-events"></div>
-    <h2>Dagens vanor</h2>
-    <div id="t-habits"></div>
-    <h2>Aktiva mål</h2>
-    <div id="t-goals"></div>
+    <button type="button" class="wzbtn ghost" id="t-wz">✨ Bygg dagens pass</button>
+    <details class="fold"><summary>📅 Idag i kalendern</summary><div id="t-events"></div></details>
+    <details class="fold"><summary>✅ Dagens vanor</summary><div id="t-habits"></div></details>
+    <details class="fold"><summary>🎯 Aktiva mål</summary><div id="t-goals"></div></details>
+    <details class="fold"><summary>💬 Coach</summary><div id="t-coachbox"><div class="card" id="coach"></div></div></details>
+  </section>
+
+  <section id="v-more" hidden>
+    <div class="menu">
+      <button type="button" data-go="cal"><span>📅</span><b>Kalender</b><i>Planera pass och annat</i></button>
+      <button type="button" data-go="habits"><span>✅</span><b>Vanor och dagbok</b><i>Rutiner och minnen</i></button>
+      <button type="button" data-go="goals"><span>🎯</span><b>Mål</b><i>Vecko-, månads- och årsmål</i></button>
+      <button type="button" data-go="comp"><span>🏆</span><b>Tävla</b><i>Jämför dagar och medaljer med laget</i></button>
+      <button type="button" data-q="rem"><span>🔔</span><b>Påminnelser</b><i>Till exempel dags för gympass</i></button>
+    </div>
+    <div id="more-cards"></div>
   </section>
 
   <section id="v-goals" hidden>
@@ -386,22 +413,22 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
     <div class="seg" style="margin-bottom:12px"><button data-go="gym" aria-pressed="true">Gym</button><button data-go="pass" aria-pressed="false">Annan träning</button></div>
     <div id="g-plan"></div>
     <div class="card" id="g-card">
-      <div class="gdate"><label for="g-date">📅 Vilken dag tränade du?</label><div class="gdate-row"><input type="date" id="g-date"><button type="button" id="g-today" class="ghost">Idag</button><button type="button" id="g-yest" class="ghost">Igår</button></div><div class="mini" id="g-datehint"></div></div>
+      <div class="gdate"><label for="g-date" class="sr">Datum för passet</label><div class="gdate-row"><span aria-hidden="true">📅</span><input type="date" id="g-date"><button type="button" id="g-today" class="ghost">Idag</button><button type="button" id="g-yest" class="ghost">Igår</button></div><div class="mini" id="g-datehint" hidden></div></div>
       <div id="g-pick" style="display:grid;gap:10px">
         <input id="g-search" type="search" placeholder="Sök bland över 150 övningar…" autocomplete="off">
         <div class="gchips" id="g-groups"></div>
         <div id="g-recent"></div>
         <div class="exlist" id="g-results"></div>
-        <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="g-golf"> ⛳ Visa golfövningar (gäller bara det här kontot)</label>
+        <details class="fold small"><summary>Fler val</summary><label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="g-golf"> ⛳ Visa golfövningar (gäller bara det här kontot)</label></details>
       </div>
       <div id="g-chosen" hidden style="display:grid;gap:12px">
         <div class="calnav"><div><b id="g-name" style="font-size:19px"></b><div class="mini" id="g-meta"></div></div><div style="display:flex;gap:8px"><button type="button" class="star" id="g-fav" aria-label="Favorit">☆</button><button type="button" id="g-change">Byt</button></div></div>
         <details class="exinfo" id="g-info" hidden><summary>ℹ️ Så gör du övningen</summary><div id="g-info-t"></div></details>
         <div class="hint" id="g-hint"></div>
         <div>
-          <div class="sethead" id="g-head"><span>Set</span><span>Vikt (kg)</span><span>Reps</span><span></span></div>
+          <div class="sethead" id="g-head"></div>
           <div id="g-sets"></div>
-          <button class="ghost" id="g-add" style="width:100%">+ Lägg till set</button>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px"><button class="ghost" id="g-add">+ Lägg till set</button><button class="ghost" id="g-rm" aria-label="Ta bort sista setet">− Ta bort</button></div>
         </div>
         <button class="primary" id="g-save">Spara övning</button>
         <button type="button" id="g-finish" hidden>🏁 Avsluta passet och se medaljer</button>
@@ -532,17 +559,16 @@ nav button[aria-current="page"]{color:var(--accent);background:var(--accent-soft
 
 <nav>
   <button data-tab="today" aria-current="page"><span class="ic">🌱</span>Idag</button>
-  <button data-tab="cal"><span class="ic">📅</span>Kalender</button>
   <button data-tab="gym"><span class="ic">🏋️</span>Träning</button>
-  <button data-tab="habits"><span class="ic">✅</span>Vanor</button>
   <button data-tab="prog"><span class="ic">📈</span>Framsteg</button>
+  <button data-tab="more"><span class="ic">☰</span>Mer</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const CATS = ['Skola','Plugg','Golf','Träning','Annat'];
-const TITLES = {today:'Idag', cal:'Kalender', pass:'Annan träning', gym:'Träning', habits:'Vanor', goals:'Mål', log:'Dagbok', prog:'Framsteg', comp:'Tävla'};
+const TITLES = {today:'Idag', cal:'Kalender', pass:'Annan träning', gym:'Träning', habits:'Vanor', goals:'Mål', log:'Dagbok', prog:'Framsteg', comp:'Tävla', more:'Mer'};
 const KEY = 'traningsdagbok-v1';
 let entries = [], store = null, ready = false;
 let tab = 'today', pEx = '', pMetric = 'kg', lCat = 'Skola', oMetric = 'n';
@@ -705,16 +731,33 @@ function stepper(val, step, label, mode, onChange){
   return h('div',{class:'stepper'}, minus, inp, plus);
 }
 const noWeight = n => { const i = exInfo(n); return !!(i && i.group === 'Golf'); };
+let gPrev = [];
+function setInput(val, mode, label, onChange){
+  const inp = h('input',{class:'si', inputmode:mode, enterkeyhint:'next', placeholder:'0', 'aria-label':label, autocomplete:'off'});
+  inp.value = val;
+  inp.addEventListener('focus', () => setTimeout(() => { try { inp.select(); } catch (e) {} }, 0));
+  inp.addEventListener('input', () => onChange(inp.value));
+  return inp;
+}
 function drawSets(){
   const nw = noWeight(gEx), hd = $('#g-head');
-  if (hd) { hd.classList.toggle('nw', nw); hd.replaceChildren(...(nw ? ['Set','Repetitioner',''] : ['Set','Vikt (kg)','Reps','']).map(t => h('span',{}, t))); }
+  if (hd) { hd.classList.toggle('nw', nw); hd.replaceChildren(...(nw ? ['Set','Förra','Reps',''] : ['Set','Förra','kg','Reps','']).map(t => h('span',{}, t))); }
   $('#g-sets').replaceChildren(...gSets.map((s,i) => {
-    const rm = h('button',{'aria-label':'Ta bort set ' + (i+1), type:'button'}, '✕');
-    rm.addEventListener('click', () => { if (gSets.length > 1) { gSets.splice(i,1); drawSets(); } });
+    const pv = gPrev[i] || gPrev[gPrev.length - 1] || null;
     if (nw) s.kg = '';
-    return h('div',{class:'setrow' + (nw ? ' nw' : '')}, h('span',{class:'n'}, String(i+1)),
-      ...(nw ? [] : [stepper(s.kg, 2.5, 'Vikt set ' + (i+1), 'decimal', v => { s.kg = v; })]),
-      stepper(s.reps, 1, 'Reps set ' + (i+1), 'numeric', v => { s.reps = v; }), rm);
+    const row = h('div',{class:'setrow' + (nw ? ' nw' : '') + (s.done ? ' done' : '')});
+    const prevBtn = h('button',{type:'button', class:'prev', 'aria-label': pv ? 'Kopiera förra gången: ' + (nw ? pv.reps + ' reps' : (pv.kg ? fmtNum(pv.kg) : 0) + ' kg gånger ' + pv.reps) : 'Ingen tidigare data'}, pv ? (nw ? pv.reps : (pv.kg ? fmtNum(pv.kg) : 'kv') + '×' + pv.reps) : '–');
+    const kg = nw ? null : setInput(s.kg, 'decimal', 'Vikt set ' + (i+1), v => { s.kg = v; });
+    const reps = setInput(s.reps, 'numeric', 'Reps set ' + (i+1), v => { s.reps = v; });
+    prevBtn.addEventListener('click', () => { if (!pv) return; if (kg) { s.kg = pv.kg ? fmtNum(pv.kg) : ''; kg.value = s.kg; } s.reps = String(pv.reps); reps.value = s.reps; });
+    const ok = h('button',{type:'button', class:'ok', 'aria-pressed':String(!!s.done), 'aria-label':'Klart set ' + (i+1)}, '✓');
+    ok.addEventListener('click', () => {
+      s.done = !s.done;
+      if (s.done) { if (!s.reps && pv) { s.reps = String(pv.reps); } if (!nw && !s.kg && pv && pv.kg) { s.kg = fmtNum(pv.kg); } if (window.startRest) startRest(); }
+      drawSets();
+    });
+    row.append(h('span',{class:'n'}, String(i+1)), prevBtn, ...(nw ? [] : [kg]), reps, ok);
+    return row;
   }));
 }
 function lastSessionFor(name){ const s = sessionsFor(name); return s.length ? s[s.length-1] : null; }
@@ -724,6 +767,7 @@ function chooseExercise(name){
   const known = exInfo(name) || exerciseNames().find(n => exKey(n) === exKey(name));
   gEx = known ? (known.name || known) : name;
   const last = lastSessionFor(gEx);
+  gPrev = last ? last.sets.map(s => ({kg: s.kg || 0, reps: s.reps})) : [];
   gSets = last ? last.sets.map(s => ({kg: s.kg ? fmtNum(s.kg) : '', reps:String(s.reps)})) : defaultSets();
   drawSets(); renderGymPicker();
   window.scrollTo(0, 0);
@@ -1080,11 +1124,12 @@ function renderPlan(){
 function saveGym(){
   const exercise = gEx.trim();
   const date = $('#g-date').value || today();
-  const sets = gSets.map(s => ({kg: num(s.kg) || 0, reps: Math.round(num(s.reps))})).filter(s => s.reps > 0);
+  const anyDone = gSets.some(s => s.done);
+  const sets = gSets.filter(s => !anyDone || s.done).map(s => ({kg: num(s.kg) || 0, reps: Math.round(num(s.reps))})).filter(s => s.reps > 0);
   if (!exercise) { toast('Välj en övning först'); return; }
   if (!sets.length) { toast('Fyll i minst ett set med reps'); return; }
   store.save({id:newId(), type:'gym', date, exercise, sets, createdAt: Date.now()})
-    .then(() => { toast('Sparat ✓ Välj nästa övning, eller avsluta passet'); if (window.startRest) startRest(); })
+    .then(() => { toast('Sparat ✓ Välj nästa övning, eller avsluta passet'); if (!anyDone && window.startRest) startRest(); })
     .catch(() => toast('Kunde inte spara, försök igen'));
   gEx = ''; gQuery = ''; $('#g-search').value = ''; gSets = defaultSets();
   drawSets(); renderGymPicker();
@@ -1727,7 +1772,7 @@ function renderCoach(){
   $('#coach').replaceChildren(...kids);
 }
 function renderToday(){
-  renderCoach(); renderNudges(); renderTodayEvents(); if (window.renderRecovery) renderRecovery();
+  renderCoach(); renderNudges(); renderTodayEvents(); if (window.renderRecovery) renderRecovery(); if (window.renderWeekLine) renderWeekLine();
   const hs = habitList(), set = checkSet(), t = today(), box = $('#t-habits');
   if (!hs.length) box.replaceChildren(h('div',{class:'card'}, h('div',{class:'mini'}, 'Lägg till egna rutiner, till exempel läsa, träna, planera dagen och reflektera.'), h('button',{class:'primary', onclick:() => setTab('habits')}, 'Skapa vanor')));
   else {
@@ -2252,14 +2297,14 @@ function renderTrainDays(){
 /* ---------- flikar & render ---------- */
 function setTab(t){
   tab = t; if (t === 'comp' && window.__compEnter) window.__compEnter();
-  ['today','cal','pass','gym','habits','goals','log','prog','comp'].forEach(k => $('#v-'+k).hidden = (k !== t));
-  document.querySelectorAll('nav button').forEach(b => { if (b.dataset.tab === (t === 'pass' ? 'gym' : t === 'log' ? 'habits' : t === 'goals' || t === 'comp' ? 'prog' : t)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  ['today','cal','pass','gym','habits','goals','log','prog','comp','more'].forEach(k => $('#v-'+k).hidden = (k !== t));
+  document.querySelectorAll('nav button').forEach(b => { if (b.dataset.tab === (t === 'pass' ? 'gym' : ['log','habits','cal'].includes(t) ? 'more' : t === 'goals' || t === 'comp' ? 'prog' : t)) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#title').textContent = TITLES[t];
   $('#ev-fab').hidden = t !== 'cal';
   render();
 }
 function render(){
-  if (tab === 'today') renderToday(); else if (tab === 'habits') renderHabits(); else if (tab === 'goals') renderGoalsTab(); else if (tab === 'cal') renderCal(); else if (tab === 'pass') renderPass(); else if (tab === 'gym') renderGym(); else if (tab === 'log') renderLog(); else if (tab === 'comp') { if (!window.renderComp) { $('#comp-body').textContent = 'Tävling finns bara i den inloggade appen.'; } else { renderComp(); } } else renderProg();
+  if (tab === 'today') renderToday(); else if (tab === 'habits') renderHabits(); else if (tab === 'goals') renderGoalsTab(); else if (tab === 'cal') renderCal(); else if (tab === 'pass') renderPass(); else if (tab === 'gym') renderGym(); else if (tab === 'log') renderLog(); else if (tab === 'more') { /* statisk meny */ } else if (tab === 'comp') { if (!window.renderComp) { $('#comp-body').textContent = 'Tävling finns bara i den inloggade appen.'; } else { renderComp(); } } else renderProg();
 }
 
 /* ---------- start ---------- */
@@ -2313,6 +2358,7 @@ function start(d){
   $('#rm-x').addEventListener('click', closeReminders);
   $('#mm-x').addEventListener('click', closePassSheet);
   $('#t-wz').addEventListener('click', wzStart);
+  $('#t-log').addEventListener('click', () => { setTab('gym'); window.scrollTo(0,0); });
   $('#wz-x').addEventListener('click', wzClose);
   $('#wz-next').addEventListener('click', wzNext);
   $('#wz-back').addEventListener('click', () => { if (wz.step > 0) { wz.step--; wzRender(); } });
@@ -2335,11 +2381,12 @@ function start(d){
   $('#g-change').addEventListener('click', () => { gEx = ''; renderGymPicker(); });
   $('#s-qmin').replaceChildren(...[20,30,45,60,90].map(m => { const b = h('button',{class:'chip', type:'button'}, m + ' min'); b.addEventListener('click', () => { $('#s-min').value = String(m); }); return b; }));
   document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { const q = b.dataset.q; if (q === 'rem') { openReminders(); return; } setTab(q); if (q === 'cal') openEvent('new', today()); window.scrollTo(0,0); }));
-  $('#g-add').addEventListener('click', () => { const l = gSets[gSets.length-1] || {kg:'',reps:''}; gSets.push({kg:l.kg, reps:l.reps}); drawSets(); });
+  $('#g-rm').addEventListener('click', () => { if (gSets.length > 1) { gSets.pop(); drawSets(); } });
+  $('#g-add').addEventListener('click', () => { const l = gSets[gSets.length-1] || {kg:'',reps:''}; gSets.push({kg:l.kg, reps:l.reps}); drawSets(); const ins = document.querySelectorAll('#g-sets .si'); if (ins.length) ins[ins.length - (noWeight(gEx) ? 1 : 2)].scrollIntoView({block:'center'}); });
   $('#g-save').addEventListener('click', saveGym);
   $('#g-golf').addEventListener('change', e => { store.save({id:'setting-golf', type:'setting', key:'golf', on:e.target.checked, createdAt:Date.now()}).catch(() => toast('Kunde inte spara')); });
   $('#g-finish').addEventListener('click', finishPass);
-  const gdSync = () => { const v = $('#g-date').value || today(), t = today(); $('#g-datehint').textContent = v === t ? 'Idag' : v > t ? 'Obs: datumet är i framtiden' : fmtShort(v) + ' · du loggar i efterhand'; $('#g-today').setAttribute('aria-pressed', String(v === t)); $('#g-yest').setAttribute('aria-pressed', String(v === addDays(t, -1))); updFinish(); };
+  const gdSync = () => { const v = $('#g-date').value || today(), t = today(); $('#g-datehint').hidden = v === t; $('#g-datehint').textContent = v === t ? '' : v > t ? 'Obs: datumet är i framtiden' : fmtShort(v) + ' · du loggar i efterhand'; $('#g-today').setAttribute('aria-pressed', String(v === t)); $('#g-yest').setAttribute('aria-pressed', String(v === addDays(t, -1))); updFinish(); };
   $('#g-date').addEventListener('change', gdSync);
   $('#g-today').addEventListener('click', () => { $('#g-date').value = today(); gdSync(); });
   $('#g-yest').addEventListener('click', () => { $('#g-date').value = addDays(today(), -1); gdSync(); });

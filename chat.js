@@ -77,11 +77,11 @@
     input.addEventListener('input', () => { input.style.height = ''; input.style.height = Math.min(130, input.scrollHeight) + 'px'; });
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(input.value); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
-    const host = document.getElementById('t-wz') || document.getElementById('v-today');
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'wzbtn'; btn.id = 't-chat'; btn.textContent = '💬 Chatta med din coach';
+    const host = document.getElementById('t-coachbox') || document.getElementById('v-today');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'wzbtn'; btn.style.marginTop = '10px'; btn.id = 't-chat'; btn.textContent = '💬 Chatta med din coach';
     btn.style.cssText = 'background:#10152a;border:1px solid var(--accent);color:var(--ink)';
     btn.onclick = open;
-    if (host && host.parentNode) host.parentNode.insertBefore(btn, host.nextSibling);
+    if (host) host.insertBefore(btn, host.firstChild);
   }
   window.openCoachChat = open;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

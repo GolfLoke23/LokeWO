@@ -42,7 +42,7 @@
       h('div', {class: 'seg'}, ...BG.map((x, i) => { const b = h('button', {type: 'button', 'aria-pressed': String(i === bi)}, x[0]); b.addEventListener('click', () => set({b: i})); return b; })));
   }
   ready(() => {
-    const host = document.getElementById('v-today'); if (!host) return;
+    const host = document.getElementById('more-cards'); if (!host) return;
     card = h('div', {class: 'card', style: 'margin-top:12px'}); host.appendChild(card); drawCard();
   });
 })();

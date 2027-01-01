@@ -12,12 +12,20 @@
     const rest = ms.filter(x => x.d <= 1), ready = ms.filter(x => x.d >= 2).sort((a, b) => b.d - a.d);
     const chip = (x, col) => h('span', {style:'display:inline-block;margin:3px 4px 0 0;padding:4px 10px;border-radius:999px;font-size:13px;border:1px solid ' + col + ';color:' + col}, x.m + ' · ' + (x.d === 0 ? 'idag' : x.d === 1 ? 'igår' : x.d + ' d'));
     const tip = ready.length ? 'Passar att träna idag: ' + ready.slice(0, 3).map(x => x.m).join(', ') + (ready[0].d >= 7 ? ' (' + ready[0].m + ' har vilat i ' + ready[0].d + ' dagar!)' : '') : 'Alla muskler du tränat är fortfarande trötta. Ta en vilodag. 😴';
-    box.replaceChildren(h('div', {class:'card', style:'margin-bottom:12px'},
-      h('div', {class:'ctitle'}, '🔄 Återhämtning'),
-      h('div', {style:'margin-top:6px;font-weight:600'}, tip),
-      rest.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Vilar (tränade för mindre än 2 dagar sedan)'), ...rest.map(x => chip(x, '#ff9f43'))) : '',
-      ready.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Redo att tränas'), ...ready.map(x => chip(x, 'var(--accent)'))) : '',
-      h('div', {class:'mini', style:'margin-top:8px'}, 'Tumregel: låt en muskelgrupp vila ungefär 48 timmar mellan passen.')));
+    box.replaceChildren(h('details', {class:'fold'}, h('summary', {}, '🔄 ' + tip),
+      h('div', {},
+        rest.length ? h('div', {style:'margin-top:4px'}, h('div', {class:'mini'}, 'Vilar (tränade för mindre än 2 dagar sedan)'), ...rest.map(x => chip(x, '#ff9f43'))) : '',
+        ready.length ? h('div', {style:'margin-top:8px'}, h('div', {class:'mini'}, 'Redo att tränas'), ...ready.map(x => chip(x, 'var(--accent)'))) : '',
+        h('div', {class:'mini', style:'margin-top:8px'}, 'Tumregel: låt en muskelgrupp vila ungefär 48 timmar mellan passen.'))));
+  };
+
+  window.renderWeekLine = function () {
+    const box = document.getElementById('t-week'); if (!box) return;
+    const tm = trainingMap(), t = today(), ws = mondayOf(t), keys = Object.keys(tm);
+    const week = keys.filter(d => d >= ws && d <= addDays(ws, 6)).length, set = new Set(keys);
+    let cur = 0, c = set.has(t) ? t : addDays(t, -1); while (set.has(c)) { cur++; c = addDays(c, -1); }
+    const did = set.has(t);
+    box.replaceChildren(h('div', {class:'weekline'}, h('span', {}, did ? '✅ Klart idag' : '⏳ Inget loggat idag'), h('span', {}, '·'), h('span', {}, h('b', {}, String(week)), week === 1 ? ' dag denna vecka' : ' dagar denna vecka'), cur > 1 ? h('span', {}, '· 🔥 ' + cur + ' i rad') : ''));
   };
 
   /* ---- vilotimer ---- */
@@ -51,9 +59,10 @@
   };
   function mountPicker() {
     const save = document.getElementById('g-save'); if (!save || document.getElementById('g-rest')) return;
-    const wrap = h('div', {id:'g-rest'});
-    const draw2 = () => wrap.replaceChildren(h('div', {class:'mini', style:'margin-bottom:6px'}, '⏱️ Vilotimer efter varje sparad övning'),
-      h('div', {class:'seg'}, ...[[0, 'Av'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min']].map(([v, l]) => { const b = h('button', {type:'button', 'aria-pressed':String(getSecs() === v)}, l); b.addEventListener('click', () => { setSecs(v); draw2(); }); return b; })));
+    const wrap = h('details', {id:'g-rest', class:'fold small'});
+    const lab = v => v === 0 ? 'av' : v < 120 ? v + ' s' : (v / 60) + ' min';
+    const draw2 = () => wrap.replaceChildren(h('summary', {}, '⏱️ Vilotimer: ' + lab(getSecs())),
+      h('div', {class:'seg', style:'margin-top:6px'}, ...[[0, 'Av'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min']].map(([v, l]) => { const b = h('button', {type:'button', 'aria-pressed':String(getSecs() === v)}, l); b.addEventListener('click', (e) => { e.preventDefault(); setSecs(v); const o = wrap.open; draw2(); wrap.open = o; }); return b; })));
     draw2(); save.parentNode.insertBefore(wrap, save);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountPicker); else mountPicker();
