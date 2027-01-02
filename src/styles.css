@@ -130,3 +130,8 @@ a.btn.block,.btn.block+.btn.block{display:block;text-align:center;margin-bottom:
 .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.mcal i,.mcal button{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:12.5px;font-style:normal;position:relative}.mcal .dow{color:var(--mu);font-size:11px}
 .mcal button.done{background:var(--o);color:#1b0d04;font-weight:700}.mcal button.plan:not(.done){box-shadow:inset 0 0 0 1.5px var(--o)}.mcal button.now:not(.done){background:#ffffff1c;font-weight:700}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px;vertical-align:middle}.dot.on{background:var(--o)}.dot.plan{box-shadow:inset 0 0 0 1.5px var(--o)}
+
+.sumstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin:12px 0}.sumstat{background:#ffffff0d;border-radius:14px;padding:10px;text-align:center}.sumstat b{display:block;font-size:22px;letter-spacing:-.02em}.sumstat span{font-size:11.5px;color:var(--mu)}
+.sumwins{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}.sumwins li{background:#ff7a2f1a;border:1px solid #ff7a2f44;border-radius:12px;padding:8px 12px;font-size:14px}
+.sumex li{padding:8px 0}.sumex .row{display:flex;justify-content:space-between}.sumex em{font-style:normal;color:var(--o);font-size:13px}.modal .mmap .figs{max-width:300px}
+.modal .sect{margin:16px 0 6px}.modal .mmap{margin-bottom:12px}.modal .medals{margin-top:6px}

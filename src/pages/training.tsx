@@ -27,6 +27,7 @@ export function WorkoutEditor({ app, initial, plan, close }: { app: App; initial
     await app.save('workouts', { ...w, title: w.title.trim() || SESSION[w.type], duration_min: int(w.duration_min), avg_hr: int(w.avg_hr), calories: int(w.calories), exercises });
     if (plan) await app.save('plans', { ...plan, workout_id: w.id });
     app.toast('Passet sparat'); close();
+    app.summarize({ ...w, title: w.title.trim() || SESSION[w.type], duration_min: int(w.duration_min), avg_hr: int(w.avg_hr), calories: int(w.calories), exercises } as Workout, app.data.workouts.filter(x => x.id !== w.id));
   };
   return <Modal title={isEdit ? 'Ändra pass' : 'Logga pass'} close={close}>
     <Form onSubmit={submit} submit="Spara pass" extra={isEdit && <Danger onConfirm={async () => { try { await app.remove('workouts', w.id); close() } catch {} }} />}>

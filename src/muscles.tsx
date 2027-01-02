@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import type { App } from './app';
 import { find } from './lib/exercises';
-import { addDays, today } from './lib/stats';
+import { addDays, fmt, today, volume } from './lib/stats';
+import { TL } from './lib/types';
 import type { Workout } from './lib/types';
+import { Modal } from './ui';
 
-const MEDALS = [
+export const MEDALS = [
   { n: 'Trä', c: '#a9794a', c2: '#6e4a28' }, { n: 'Brons', c: '#e09a55', c2: '#9a5a22' }, { n: 'Silver', c: '#e4e9f4', c2: '#8f9ab5' },
   { n: 'Guld', c: '#ffd84a', c2: '#d99a00' }, { n: 'Platina', c: '#c9a6ff', c2: '#7c4dff' }, { n: 'Diamant', c: '#7df3ff', c2: '#1fb6ff' },
 ];
@@ -81,13 +83,13 @@ function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> })
   </svg>;
 }
 
-export function MuscleMap({ ws, idp = 'm' }: { ws: Workout[]; idp?: string }) {
+export function MuscleMap({ ws, idp = 'm', only }: { ws: Workout[]; idp?: string; only?: Workout }) {
   const best = muscleBest(ws), since = addDays(today(), -6);
-  const hot = new Set<string>(); ws.filter(w => w.date >= since).forEach(w => w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => hot.add(m))));
+  const hot = new Set<string>(); (only ? [only] : ws.filter(w => w.date >= since)).forEach(w => w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => hot.add(m))));
   const top = Object.keys(best).map(m => [m, level(m, best[m])] as const).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return <div className="mmap">
     <div className="figs"><Body best={best} hot={hot} /></div>
-    <p className="muted small">{hot.size ? `Lyser: ${[...hot].join(', ').toLowerCase()} (tränat senaste 7 dagarna).` : 'Inget tränat de senaste 7 dagarna än.'}</p>
+    <p className="muted small">{hot.size ? `Lyser: ${[...hot].join(', ').toLowerCase()}${only ? '.' : ' (tränat senaste 7 dagarna).'}` : only ? 'Inga muskler att visa för det här passet.' : 'Inget tränat de senaste 7 dagarna än.'}</p>
     {top.length > 0 && <div className="medals">{top.map(([m, l]) => <span key={m} style={{ borderColor: MEDALS[l].c, color: MEDALS[l].c }}>{m} · {MEDALS[l].n}</span>)}</div>}
   </div>;
 }
@@ -104,4 +106,27 @@ export function Welcome({ app }: { app: App }) {
     <div className="wbox"><p className="eyebrow">Välkommen tillbaka{name ? ',' : ''}</p><h2>{name || 'Level Up'}</h2><p className="muted">{sub}</p>
       <MuscleMap ws={ws} idp="w" /><button className="btn block" onClick={close} autoFocus>Kör igång</button></div>
   </div>;
+}
+
+/** Sammanfattning som visas direkt efter att ett pass sparats. */
+export function Summary({ w, before, close }: { w: Workout; before: Workout[]; close: () => void }) {
+  const after = [...before, w], sets = w.exercises.reduce((n, e) => n + e.sets.length, 0), vol = volume(w);
+  const b0 = muscleBest(before), b1 = muscleBest(after);
+  const medals = Object.keys(b1).map(m => [m, level(m, b0[m] || 0), level(m, b1[m])] as const).filter(x => x[2] > x[1]);
+  const trained = new Set<string>(); w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => trained.add(m)));
+  const pbs = w.exercises.map(e => {
+    const prior = before.flatMap(x => x.exercises).filter(x => x.name.trim().toLowerCase() === e.name.trim().toLowerCase()).flatMap(x => x.sets);
+    const top = Math.max(0, ...e.sets.map(s => s.weight || 0)), was = Math.max(0, ...prior.map(s => s.weight || 0));
+    return top > 0 && prior.length && top > was ? `${e.name}: ${fmt(top, 1)} kg (förut ${fmt(was, 1)} kg)` : null;
+  }).filter(Boolean) as string[];
+  const stat = (label: string, value: string) => <div className="sumstat"><b>{value}</b><span>{label}</span></div>;
+  return <Modal title="Bra jobbat! 💪" close={close}>
+    <p className="muted">{w.title || TL[w.type]} · {TL[w.type] || w.type}</p>
+    <div className="sumstats">{w.duration_min ? stat('Minuter', String(w.duration_min)) : null}{w.exercises.length ? stat('Övningar', String(w.exercises.length)) : null}{sets ? stat('Set', String(sets)) : null}{vol ? stat('Volym kg', fmt(vol)) : null}{w.distance_km ? stat('Kilometer', fmt(w.distance_km, 2)) : null}</div>
+    {(pbs.length > 0 || medals.length > 0) && <ul className="sumwins">{pbs.map(t => <li key={t}>🏅 Nytt personbästa · {t}</li>)}{medals.map(([m, , l]) => <li key={m} style={{ color: MEDALS[l].c }}>★ Ny medalj · {m}: {MEDALS[l].n}</li>)}</ul>}
+    {w.exercises.length > 0 && <><h3 className="sect">Det här tränade du</h3><ul className="list plain sumex">{w.exercises.map((e, i) => <li key={i}><div className="row"><b>{e.name}</b><em>{e.sets.length} set</em></div><small className="muted">{e.sets.map(s => `${s.reps ?? '–'}×${s.weight ?? 0}`).join('  ·  ') || 'Inga set loggade'}</small></li>)}</ul></>}
+    {w.exercises.length > 0 && <><h3 className="sect">Musklerna du tränade</h3><MuscleMap ws={after} idp="s" only={w} />
+      {trained.size > 0 && <p className="muted small">{[...trained].join(', ')}</p>}</>}
+    <button className="btn block" onClick={close} autoFocus>Klart</button>
+  </Modal>;
 }

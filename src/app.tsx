@@ -12,13 +12,13 @@ import { Compete } from './pages/compete';
 import { More } from './pages/more';
 import { RestBar } from './rest';
 import { initRest } from './push';
-import { Welcome } from './muscles';
+import { Summary, Welcome } from './muscles';
 
 export type App = {
   data: Data; cloud: Cloud | null;
   save: (t: Table, row: any) => Promise<void>; remove: (t: Table, id: string) => Promise<void>;
   saveProfile: (p: Data['profile']) => Promise<void>; reload: () => Promise<void>;
-  edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void;
+  edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void; summarize: (w: Workout, before: Workout[]) => void;
 };
 const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['menu', 'more', 'Mer']];
 const SUB = ['cal', 'goals', 'compete', 'coach', 'profile'];
@@ -41,7 +41,7 @@ function Root() {
   const cloud = useMemo(() => (cfg?.url ? supabase(cfg) : null), [cfg?.url, cfg?.key]);
   const [signedIn, setSigned] = useState(!!cloud?.session), [recovery, setRecovery] = useState(false), [authMsg, setAuthMsg] = useState('');
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState('');
-  const [page, setPage] = useState(pageFromHash), [editor, setEditor] = useState<{ w?: Partial<Workout>; plan?: Plan } | null>(null), [msg, setMsg] = useState('');
+  const [page, setPage] = useState(pageFromHash), [editor, setEditor] = useState<{ w?: Partial<Workout>; plan?: Plan } | null>(null), [summary, setSummary] = useState<{ w: Workout; before: Workout[] } | null>(null), [msg, setMsg] = useState('');
   const store = cloud ? cloud.store : localStore;
   const toast = useCallback((m: string) => { setMsg(m); setTimeout(() => setMsg(''), 4000) }, []);
   const reload = useCallback(async () => { setError(''); try { setData(await store.load()) } catch (e: any) { if (cloud && !cloud.session) setSigned(false); setError(e.message) } }, [store]);
@@ -63,7 +63,7 @@ function Root() {
 
   const guard = async (fn: () => Promise<void>) => { try { await fn() } catch (e: any) { toast(e.message); throw e } finally { try { setData(await store.load()) } catch {} } };
   const app: App = {
-    data, cloud, reload, go, toast,
+    data, cloud, reload, go, toast, summarize: (w, before) => setSummary({ w, before }),
     save: (t, row) => guard(() => store.save(t, row)),
     remove: (t, id) => guard(() => store.remove(t, id)).then(() => toast('Borttaget')),
     saveProfile: p => guard(() => store.saveProfile({ ...emptyProfile, ...p })),
@@ -78,6 +78,7 @@ function Root() {
     <RestBar />
     <Welcome app={app} />
     <button className="fab" onClick={() => app.edit()} aria-label="Logga pass"><Icon n="plus" s={26} /></button>
+    {summary && <Summary w={summary.w} before={summary.before} close={() => setSummary(null)} />}
     {editor && <WorkoutEditor app={app} initial={editor.w} plan={editor.plan} close={() => setEditor(null)} />}
   </>);
 }
