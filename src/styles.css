@@ -110,6 +110,6 @@ a.btn.block,.btn.block+.btn.block{display:block;text-align:center;margin-bottom:
 .btn.block{display:block;width:100%;text-align:center}
 @media (prefers-reduced-motion:reduce){.mus.hot,.welcome{animation:none}}
 
-.mmap .figs{display:block;border-radius:18px;overflow:hidden;background:#fff;max-width:360px;margin:0 auto}.mmap .figs svg{width:100%}
+.mmap .figs{display:block;background:none;max-width:360px;margin:0 auto}.mmap .figs svg{width:100%}
 .mus.hot{filter:drop-shadow(0 0 16px #ff7a2f);animation:mpulse 2s ease-in-out infinite}
 .sides{display:flex;gap:6px;justify-content:center;margin:10px 0 2px}.sides button{padding:6px 16px;border-radius:99px;background:#ffffff0f;border:1px solid var(--line);font-size:13px}.sides button.on{background:var(--o);color:#1b0d04;font-weight:600}

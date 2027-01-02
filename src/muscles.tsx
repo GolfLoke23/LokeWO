@@ -73,7 +73,7 @@ const Shapes = ({ part }: { part: Part }) => part[2] ? <g dangerouslySetInnerHTM
 function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> }) {
   return <svg viewBox="0 0 1360 1600" role="img" aria-label="Kroppens muskler, fram och bak">
     {(['front', 'back'] as const).map((view, i) => <g key={view} transform={`translate(${i * 680} 0)`}>
-      <image href={view + '.jpg'} width="680" height="1600" />
+      <image href={view + '.webp'} width="680" height="1600" />
       {(view === 'front' ? FRONT : BACK).map(part => { const m = part[0], l = level(m, best[m] || 0); if (l < 0 && !hot.has(m)) return null;
         const col = l >= 0 ? MEDALS[l].c : '#ff7a2f';
         return <g key={m} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={col} stroke={col} strokeWidth="7" strokeOpacity=".9" fillOpacity=".6"><Shapes part={part} /></g>; })}
