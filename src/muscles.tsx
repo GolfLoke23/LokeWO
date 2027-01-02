@@ -54,7 +54,31 @@ const FRONT: [string, string][] = [
   ['Ben', E(372, 1000, 86, 165, -4) + E(570, 1000, 86, 165, 4)],
   ['Vader', E(335, 1210, 34, 38) + E(595, 1210, 34, 38)],
 ];
-export const BACK_ONLY = ['Rygg', 'Triceps', 'Rumpa', 'Höger sida'];
+// Baksidan är ritad för hand (ingen bild finns), vänster halva speglas runt x=475.
+const BP = (d: string) => `<path d="${d}"/>`;
+const BACK: [string, string][] = [
+  ['Rygg', BP('M475 240 L372 292 L318 352 L400 470 L475 560 Z') + BP('M318 385 Q285 500 338 610 L475 690 L475 575 L405 480 Z')],
+  ['Axlar', E(262, 385, 52, 55, -20)],
+  ['Triceps', E(232, 530, 40, 95, 10)],
+  ['Underarmar', E(172, 730, 36, 125, 18)],
+  ['Midja', E(390, 735, 48, 60, 10)],
+  ['Rumpa', E(405, 865, 78, 72, 8)],
+  ['Ben', E(392, 1050, 72, 150, 2)],
+  ['Vader', E(375, 1205, 36, 52)],
+];
+const BODY_BACK = E(475, 105, 62, 78) + BP('M440 170 L510 170 L520 250 L430 250 Z') + BP('M475 40 C420 40 410 120 425 170 C428 200 420 225 395 245 C340 265 290 290 262 330 C225 380 230 470 205 560 C185 650 140 760 135 800 C150 830 200 830 225 770 C255 700 280 610 300 560 C315 640 330 720 345 780 C320 860 320 950 340 1050 C335 1130 330 1200 335 1250 L470 1250 L475 900 Z') + '<g transform="translate(950 0) scale(-1 1)">' + BP('M475 40 C420 40 410 120 425 170 C428 200 420 225 395 245 C340 265 290 290 262 330 C225 380 230 470 205 560 C185 650 140 760 135 800 C150 830 200 830 225 770 C255 700 280 610 300 560 C315 640 330 720 345 780 C320 860 320 950 340 1050 C335 1130 330 1200 335 1250 L470 1250 L475 900 Z') + '</g>';
+export const BACK_ONLY: string[] = [];
+
+function Mirror({ html }: { html: string }) { return <><g dangerouslySetInnerHTML={{ __html: html }} /><g transform="translate(950 0) scale(-1 1)" dangerouslySetInnerHTML={{ __html: html }} /></>; }
+function BodyBack({ best, hot }: { best: Record<string, number>; hot: Set<string> }) {
+  return <svg viewBox="0 0 1000 1250" role="img" aria-label="Kroppens muskler, baksidan">
+    <g fill="#8e9298" stroke="#555a62" strokeWidth="4" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: BODY_BACK }} />
+    <g fill="#a9adb3" stroke="#6a6f77" strokeWidth="3"><g dangerouslySetInnerHTML={{ __html: '' }} />{BACK.map(([m, h]) => <g key={m}><Mirror html={h} /></g>)}</g>
+    {BACK.map(([m, h]) => { const l = level(m, best[m] || 0); if (l < 0 && !hot.has(m)) return null; const col = l >= 0 ? MEDALS[l].c : '#ff7a2f';
+      return <g key={m + 'o'} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={col} stroke={col} strokeWidth="6" strokeOpacity=".9" fillOpacity=".55"><Mirror html={h} /></g>; })}
+  </svg>;
+}
+
 
 function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> }) {
   return <svg viewBox="0 0 1000 1250" role="img" aria-label="Kroppens muskler">
@@ -66,13 +90,14 @@ function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> })
 }
 
 export function MuscleMap({ ws, idp = 'm' }: { ws: Workout[]; idp?: string }) {
+  const [side, setSide] = useState<'front' | 'back'>('front');
   const best = muscleBest(ws), since = addDays(today(), -6);
   const hot = new Set<string>(); ws.filter(w => w.date >= since).forEach(w => w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => hot.add(m))));
   const top = Object.keys(best).map(m => [m, level(m, best[m])] as const).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return <div className="mmap">
-    <div className="figs"><Body best={best} hot={hot} /></div>
+    <div className="figs">{side === 'front' ? <Body best={best} hot={hot} /> : <BodyBack best={best} hot={hot} />}</div>
+    <div className="sides" role="tablist">{([['front', 'Framsida'], ['back', 'Baksida']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={side === k} className={side === k ? 'on' : ''} onClick={() => setSide(k)}>{l}</button>)}</div>
     <p className="muted small">{hot.size ? `Lyser: ${[...hot].join(', ').toLowerCase()} (tränat senaste 7 dagarna).` : 'Inget tränat de senaste 7 dagarna än.'}</p>
-    {BACK_ONLY.some(m => level(m, best[m] || 0) >= 0 || hot.has(m)) && <p className="muted small">Bakre muskler: {BACK_ONLY.filter(m => level(m, best[m] || 0) >= 0 || hot.has(m)).map(m => m.toLowerCase() + (level(m, best[m] || 0) >= 0 ? ' (' + MEDALS[level(m, best[m])].n + ')' : '')).join(', ')}</p>}
     {top.length > 0 && <div className="medals">{top.map(([m, l]) => <span key={m} style={{ borderColor: MEDALS[l].c, color: MEDALS[l].c }}>{m} · {MEDALS[l].n}</span>)}</div>}
   </div>;
 }
