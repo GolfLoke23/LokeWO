@@ -42,34 +42,37 @@ export function muscleBest(ws: Workout[]) {
 }
 export const level = (m: string, sc: number) => { let l = -1; (TIERS[m] || []).forEach((x, i) => { if (sc >= x) l = i }); return l };
 
-const SIDE = '<path d="M68 68 L52 82 L40 172"/><path d="M73 90 L77 126 L83 190"/><path d="M82 194 L80 326"/>';
-const ARMS = '<ellipse cx="54" cy="112" rx="8" ry="18" transform="rotate(8 54 112)"/><ellipse cx="146" cy="112" rx="8" ry="18" transform="rotate(-8 146 112)"/>';
-const FORE = '<ellipse cx="48" cy="154" rx="7" ry="20" transform="rotate(5 48 154)"/><ellipse cx="152" cy="154" rx="7" ry="20" transform="rotate(-5 152 154)"/>';
-const SHO = '<ellipse cx="64" cy="80" rx="13" ry="12"/><ellipse cx="136" cy="80" rx="13" ry="12"/>';
-const WAIST = '<ellipse cx="79" cy="150" rx="6" ry="20"/><ellipse cx="121" cy="150" rx="6" ry="20"/>';
-const CALF = '<ellipse cx="87" cy="306" rx="9" ry="22"/><ellipse cx="113" cy="306" rx="9" ry="22"/>';
-const PARTS: Record<string, [string, string][]> = {
-  front: [['Bröst', '<ellipse cx="85" cy="100" rx="15" ry="14"/><ellipse cx="115" cy="100" rx="15" ry="14"/>'], ['Mage', '<rect x="86" y="118" width="28" height="60" rx="10"/>'], ['Midja', WAIST], ['Höger sida', SIDE], ['Biceps', ARMS], ['Underarmar', FORE], ['Axlar', SHO], ['Ben', '<ellipse cx="88" cy="236" rx="14" ry="42"/><ellipse cx="112" cy="236" rx="14" ry="42"/>'], ['Vader', CALF]],
-  back: [['Midja', WAIST], ['Höger sida', '<g transform="translate(200 0) scale(-1 1)">' + SIDE + '</g>'], ['Rygg', '<path d="M100 62 L76 74 L80 132 Q100 152 120 132 L124 74 Z"/>'], ['Triceps', ARMS], ['Underarmar', FORE], ['Axlar', SHO], ['Rumpa', '<ellipse cx="89" cy="196" rx="14" ry="14"/><ellipse cx="111" cy="196" rx="14" ry="14"/>'], ['Ben', '<ellipse cx="88" cy="254" rx="13" ry="34"/><ellipse cx="112" cy="254" rx="13" ry="34"/>'], ['Vader', CALF]],
-};
-const BASE = '<g fill="#1a2036" stroke="#2b3150"><circle cx="100" cy="26" r="15"/><rect x="94" y="38" width="12" height="22" rx="5"/><path d="M72 68 Q100 58 128 68 L124 120 Q122 150 116 190 L84 190 Q78 150 76 120 Z"/></g><g stroke="#1a2036" stroke-linecap="round" fill="none"><path d="M58 82 L47 172" stroke-width="22"/><path d="M142 82 L153 172" stroke-width="22"/><path d="M88 192 L87 328" stroke-width="30"/><path d="M112 192 L113 328" stroke-width="30"/></g>';
+// Anatomibilden (public/body.jpg, 1000x1250 i viewBox). Varje muskel är en överlagrad form som färgas med medaljfärgen.
+const E = (cx: number, cy: number, rx: number, ry: number, rot = 0) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+const FRONT: [string, string][] = [
+  ['Bröst', E(385, 415, 92, 82, 6) + E(560, 415, 92, 82, -6)],
+  ['Axlar', E(240, 385, 50, 52, -25) + E(705, 385, 50, 52, 25)],
+  ['Biceps', E(235, 520, 40, 92, 10) + E(715, 520, 40, 92, -10)],
+  ['Underarmar', E(172, 730, 38, 125, 18) + E(778, 730, 38, 125, -18)],
+  ['Mage', E(472, 630, 62, 138)],
+  ['Midja', E(352, 620, 38, 112, -8) + E(600, 620, 38, 112, 8)],
+  ['Ben', E(372, 1000, 86, 165, -4) + E(570, 1000, 86, 165, 4)],
+  ['Vader', E(335, 1210, 34, 38) + E(595, 1210, 34, 38)],
+];
+export const BACK_ONLY = ['Rygg', 'Triceps', 'Rumpa', 'Höger sida'];
 
-function Body({ view, best, hot, id }: { view: 'front' | 'back'; best: Record<string, number>; hot: Set<string>; id: string }) {
-  return <svg viewBox="0 0 200 340" role="img" aria-label={view === 'front' ? 'Framsida' : 'Baksida'}>
-    <defs>{MEDALS.map((m, i) => <linearGradient key={i} id={id + i} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={m.c} /><stop offset="1" stopColor={m.c2} /></linearGradient>)}</defs>
-    <g dangerouslySetInnerHTML={{ __html: BASE }} />
-    {PARTS[view].map(([m, shapes]) => { const l = level(m, best[m] || 0), side = m === 'Höger sida';
-      return <g key={m} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={side ? 'none' : l < 0 ? '#2a3150' : `url(#${id}${l})`} stroke={side ? (l < 0 ? '#3a4370' : MEDALS[l].c) : 'none'} strokeWidth={side ? 5 : 0} strokeLinecap="round" dangerouslySetInnerHTML={{ __html: shapes }} />; })}
+function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> }) {
+  return <svg viewBox="0 0 1000 1250" role="img" aria-label="Kroppens muskler">
+    <image className="bodyimg" href="body.jpg" width="1000" height="1250" />
+    {FRONT.map(([m, shapes]) => { const l = level(m, best[m] || 0), on = l >= 0 || hot.has(m); if (!on) return null;
+      const col = l >= 0 ? MEDALS[l].c : '#ff7a2f';
+      return <g key={m} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={col} stroke={col} strokeWidth="6" strokeOpacity=".9" fillOpacity=".55" dangerouslySetInnerHTML={{ __html: shapes }} />; })}
   </svg>;
 }
 
 export function MuscleMap({ ws, idp = 'm' }: { ws: Workout[]; idp?: string }) {
   const best = muscleBest(ws), since = addDays(today(), -6);
   const hot = new Set<string>(); ws.filter(w => w.date >= since).forEach(w => w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => hot.add(m))));
-  const top = Object.keys(best).map(m => [m, level(m, best[m])] as const).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const top = Object.keys(best).map(m => [m, level(m, best[m])] as const).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return <div className="mmap">
-    <div className="figs"><figure><Body view="front" best={best} hot={hot} id={idp + 'f'} /><figcaption>Fram</figcaption></figure><figure><Body view="back" best={best} hot={hot} id={idp + 'b'} /><figcaption>Bak</figcaption></figure></div>
+    <div className="figs"><Body best={best} hot={hot} /></div>
     <p className="muted small">{hot.size ? `Lyser: ${[...hot].join(', ').toLowerCase()} (tränat senaste 7 dagarna).` : 'Inget tränat de senaste 7 dagarna än.'}</p>
+    {BACK_ONLY.some(m => level(m, best[m] || 0) >= 0 || hot.has(m)) && <p className="muted small">Bakre muskler: {BACK_ONLY.filter(m => level(m, best[m] || 0) >= 0 || hot.has(m)).map(m => m.toLowerCase() + (level(m, best[m] || 0) >= 0 ? ' (' + MEDALS[level(m, best[m])].n + ')' : '')).join(', ')}</p>}
     {top.length > 0 && <div className="medals">{top.map(([m, l]) => <span key={m} style={{ borderColor: MEDALS[l].c, color: MEDALS[l].c }}>{m} · {MEDALS[l].n}</span>)}</div>}
   </div>;
 }

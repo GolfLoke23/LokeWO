@@ -106,6 +106,9 @@ a.btn.block,.btn.block+.btn.block{display:block;text-align:center;margin-bottom:
 .wbox{width:min(420px,100%);text-align:center;display:grid;gap:10px}.wbox h2{font-size:34px;letter-spacing:-.03em;margin:0}.wbox .eyebrow{color:var(--o);font-size:13px;margin:0}
 .mmap .figs{display:flex;justify-content:center;gap:6px}.mmap figure{margin:0;width:42%;max-width:170px}.mmap svg{width:100%;height:auto;display:block}.mmap figcaption{font-size:11px;color:var(--mu)}
 .mmap .small{font-size:12.5px;margin:6px 0}.medals{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.medals span{border:1px solid;border-radius:99px;padding:3px 10px;font-size:12px}
-.mus.hot{filter:drop-shadow(0 0 5px var(--o));animation:mpulse 2s ease-in-out infinite}@keyframes mpulse{50%{filter:drop-shadow(0 0 9px var(--o))}}
+.mus.hot{filter:drop-shadow(0 0 5px var(--o));animation:mpulse 2s ease-in-out infinite}@keyframes mpulse{50%{filter:drop-shadow(0 0 26px #ff7a2f)}}
 .btn.block{display:block;width:100%;text-align:center}
 @media (prefers-reduced-motion:reduce){.mus.hot,.welcome{animation:none}}
+
+.mmap .figs{display:block;border-radius:18px;overflow:hidden;background:#f3f8f2;max-width:300px;margin:0 auto}.mmap .figs svg{width:100%}
+.bodyimg{filter:grayscale(1) brightness(.78) contrast(1.05)}.mus.hot{filter:drop-shadow(0 0 16px #ff7a2f);animation:mpulse 2s ease-in-out infinite}
