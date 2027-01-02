@@ -12,6 +12,7 @@ import { Compete } from './pages/compete';
 import { More } from './pages/more';
 import { RestBar } from './rest';
 import { initRest } from './push';
+import { Welcome } from './muscles';
 
 export type App = {
   data: Data; cloud: Cloud | null;
@@ -75,6 +76,7 @@ function Root() {
       {NAV.map(([icon, id, label]) => <button key={id} className={page === id || (id === 'more' && SUB.includes(page)) ? 'on' : ''} onClick={() => go(id)} aria-label={label}><Icon n={icon} /><span>{label}</span></button>)}</nav>
     <main key={page}>{!cloud && <button className="banner" onClick={() => go('profile')}>Sparas bara på den här enheten</button>}{SUB.includes(page) && <button className="link backlink" onClick={() => go('more')}>‹ Mer</button>}<Page app={app} /></main>
     <RestBar />
+    <Welcome app={app} />
     <button className="fab" onClick={() => app.edit()} aria-label="Logga pass"><Icon n="plus" s={26} /></button>
     {editor && <WorkoutEditor app={app} initial={editor.w} plan={editor.plan} close={() => setEditor(null)} />}
   </>);

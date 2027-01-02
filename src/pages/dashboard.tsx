@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { App } from '../app';
 import { addDays, buckets, consistency, fmt, goalProgress, nice, records, sum, today, volume, weekStart, weekStreak } from '../lib/stats';
 import { TL } from '../lib/types';
+import { MuscleMap } from '../muscles';
 import { Bars, Bar, Card, Empty, Head, Heatmap, Ring, Seg, Stat } from '../ui';
 
 export function Dashboard({ app }: { app: App }) {
@@ -23,6 +24,7 @@ export function Dashboard({ app }: { app: App }) {
         <div className="weekdots">{['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((l, i) => { const d = addDays(weekStart(today()), i); return <span key={i} className={(days[d] ? 'done ' : '') + (d === today() ? 'now' : '')}>{l}</span> })}</div></Card>
       <Card title="Kommande" aside={<button className="link" onClick={() => app.go('cal')}>Kalender</button>}>{next.length ? <ul className="list">{next.map(p => <li key={p.id}><button onClick={() => app.go('cal')}><span><b>{p.title}</b><small>{nice(p.date)}{p.time ? ' ' + p.time + (p.end_time ? '–' + p.end_time : '') : ''} · {TL[p.type]}</small></span></button></li>)}</ul> : <Empty title="Ingen plan än"><button className="link" onClick={() => app.go('coach')}>Låt coachen föreslå nästa vecka</button></Empty>}</Card>
     </div>
+    <Card title="Dina muskler"><MuscleMap ws={ws} idp="d" /></Card>
     <Card title="Senaste passen" aside={<button className="link" onClick={() => app.go('train')}>Alla</button>}>{ws.length ? <ul className="list">{[...ws].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(w => <li key={w.id}><button onClick={() => app.edit(w)}><span><b>{w.title}</b><small>{nice(w.date)} · {TL[w.type]}</small></span><em>{volume(w) ? fmt(volume(w)) + ' kg' : w.distance_km ? fmt(w.distance_km, 1) + ' km' : w.duration_min ? w.duration_min + ' min' : ''}</em></button></li>)}</ul> : <Empty title="Inget loggat">Tryck + för att lägga till ett pass.</Empty>}</Card>
     <details className="fold"><summary>Mer statistik och mål</summary>
     <div className="grid stats">
