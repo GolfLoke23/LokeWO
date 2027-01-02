@@ -11,6 +11,7 @@ import { Profile, Auth } from './pages/profile';
 import { Compete } from './pages/compete';
 import { More } from './pages/more';
 import { RestBar } from './rest';
+import { initRest } from './push';
 
 export type App = {
   data: Data; cloud: Cloud | null;
@@ -50,6 +51,7 @@ function Root() {
     const f = () => setPage(pageFromHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
   }, []);
   useEffect(() => { if (!cloud || signedIn) reload(); else setData(null) }, [signedIn, reload]);
+  useEffect(() => (cloud && signedIn ? initRest(cloud) : undefined), [signedIn]);
 
   const go = (p: string) => { setPage(p); try { history.replaceState(null, '', '#' + p) } catch {} scrollTo(0, 0) };
   const theme = data?.profile.theme || 'dusk';

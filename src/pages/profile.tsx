@@ -4,6 +4,7 @@ import { TL, TYPES } from '../lib/types';
 import { builtInConfig, Cloud, getConfig, kv, readLocal } from '../lib/store';
 import { fmt, nice, records, today } from '../lib/stats';
 import { Card, Danger, Empty, Field, Form, Head, Seg } from '../ui';
+import { NotifCard } from './notif';
 
 export function Auth({ cloud, recovery, initial, done }: { cloud: Cloud; recovery: boolean; initial: string; done: () => void }) {
   const [mode, set] = useState<'in' | 'up' | 'reset'>('in'), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [info, setInfo] = useState(initial), [show, setShow] = useState(false);
@@ -55,6 +56,7 @@ export function Profile({ app }: { app: App }) {
         <Field label="Träning du gillar" wide><div className="chips">{TYPES.map(t => <button type="button" key={t} className={p.sports.includes(t) ? 'on' : ''} onClick={() => set({ ...p, sports: p.sports.includes(t) ? p.sports.filter(x => x !== t) : [...p.sports, t] })}>{TL[t]}</button>)}</div></Field>
       </Form></Card>
       <div>
+        <NotifCard app={app} />
         <Card title="Utseende"><Seg value={data.profile.theme} set={(theme: string) => app.saveProfile({ ...data.profile, theme }).catch(() => {})} options={[['dusk', 'Skymning'], ['fjord', 'Fjord'], ['night', 'Natt']]} /></Card>
         <Card title="Din data"><p className="muted">{fmt(data.workouts.length)} pass · {data.plans.length} planerade dagar · {data.goals.length} mål</p>
           <div className="btnrow"><button className="btn ghost" onClick={exportData}>{framed ? 'Kopiera säkerhetskopia' : 'Exportera säkerhetskopia'}</button>

@@ -83,6 +83,12 @@ export function supabase(cfg: Config) {
     async team(): Promise<{ code: string } | null> { return (await rest(`team_members?select=code&user_id=eq.${session!.user.id}`))[0] ?? null },
     async joinTeam(name: string, code: string, challenge: number) { await rest('team_members?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: session!.user.id, name, code, challenge }) }) },
     leaveTeam: async () => { await rest(`team_members?user_id=eq.${session!.user.id}`, { method: 'DELETE' }) },
+    push: {
+      get: async (endpoint: string) => (await rest(`push_subs?select=*&endpoint=eq.${encodeURIComponent(endpoint)}`))[0] ?? null,
+      save: async (row: any) => { await rest('push_subs?on_conflict=endpoint', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ ...row, user_id: session!.user.id }) }) },
+      patch: async (endpoint: string, o: any) => { await rest(`push_subs?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: 'PATCH', body: JSON.stringify(o) }) },
+      del: async (endpoint: string) => { await rest(`push_subs?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: 'DELETE' }) },
+    },
     get session() { return session },
     async signIn(email: string, password: string) { keep(await auth('token?grant_type=password', { email, password })) },
     async signUp(email: string, password: string) { const r = await auth(`signup?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email, password }); if (r.access_token) { keep(r); return true } if ((r.identities ?? r.user?.identities)?.length === 0) throw new Error('Det finns redan ett konto med den e-posten. Logga in, eller välj Glömt?'); return false },
