@@ -13,6 +13,7 @@ import { More } from './pages/more';
 import { RestBar } from './rest';
 import { initRest } from './push';
 import { Summary, Welcome } from './muscles';
+import { Badges } from './pages/badges';
 
 export type App = {
   data: Data; cloud: Cloud | null;
@@ -21,8 +22,8 @@ export type App = {
   edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void; summarize: (w: Workout, before: Workout[]) => void;
 };
 const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['menu', 'more', 'Mer']];
-const SUB = ['cal', 'goals', 'compete', 'coach', 'profile'];
-const PAGES: any = { more: More, home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, compete: Compete, profile: Profile };
+const SUB = ['cal', 'goals', 'badges', 'compete', 'coach', 'profile'];
+const PAGES: any = { more: More, home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, badges: Badges, coach: Coach, compete: Compete, profile: Profile };
 const pageFromHash = () => { const h = location.hash.slice(1); return h in PAGES ? h : 'home' };
 
 const Scene = () => <svg className="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
@@ -78,7 +79,7 @@ function Root() {
     <RestBar />
     <Welcome app={app} />
     <button className="fab" onClick={() => app.edit()} aria-label="Logga pass"><Icon n="plus" s={26} /></button>
-    {summary && <Summary w={summary.w} before={summary.before} close={() => setSummary(null)} />}
+    {summary && <Summary w={summary.w} before={summary.before} goals={data.goals} close={() => setSummary(null)} />}
     {editor && <WorkoutEditor app={app} initial={editor.w} plan={editor.plan} close={() => setEditor(null)} />}
   </>);
 }

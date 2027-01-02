@@ -5,6 +5,7 @@ import { addDays, fmt, today, volume } from './lib/stats';
 import { TL } from './lib/types';
 import type { Workout } from './lib/types';
 import { Modal } from './ui';
+import { badges, unlocked } from './achievements';
 
 export const MEDALS = [
   { n: 'Trä', c: '#a9794a', c2: '#6e4a28' }, { n: 'Brons', c: '#e09a55', c2: '#9a5a22' }, { n: 'Silver', c: '#e4e9f4', c2: '#8f9ab5' },
@@ -109,7 +110,7 @@ export function Welcome({ app }: { app: App }) {
 }
 
 /** Sammanfattning som visas direkt efter att ett pass sparats. */
-export function Summary({ w, before, close }: { w: Workout; before: Workout[]; close: () => void }) {
+export function Summary({ w, before, goals = [], close }: { w: Workout; before: Workout[]; goals?: import('./lib/types').Goal[]; close: () => void }) {
   const after = [...before, w], sets = w.exercises.reduce((n, e) => n + e.sets.length, 0), vol = volume(w);
   const b0 = muscleBest(before), b1 = muscleBest(after);
   const medals = Object.keys(b1).map(m => [m, level(m, b0[m] || 0), level(m, b1[m])] as const).filter(x => x[2] > x[1]);
@@ -119,11 +120,13 @@ export function Summary({ w, before, close }: { w: Workout; before: Workout[]; c
     const top = Math.max(0, ...e.sets.map(s => s.weight || 0)), was = Math.max(0, ...prior.map(s => s.weight || 0));
     return top > 0 && prior.length && top > was ? `${e.name}: ${fmt(top, 1)} kg (förut ${fmt(was, 1)} kg)` : null;
   }).filter(Boolean) as string[];
+  const top = (ws: Workout[]) => Math.max(-1, ...Object.values(muscleBest(ws)).map((_, i) => -1), ...Object.entries(muscleBest(ws)).map(([m, v]) => level(m, v)));
+  const newBadges = unlocked(badges(after, goals, top(after))).filter(b => !unlocked(badges(before, goals, top(before))).some(x => x.id === b.id));
   const stat = (label: string, value: string) => <div className="sumstat"><b>{value}</b><span>{label}</span></div>;
   return <Modal title="Bra jobbat! 💪" close={close}>
     <p className="muted">{w.title || TL[w.type]} · {TL[w.type] || w.type}</p>
     <div className="sumstats">{w.duration_min ? stat('Minuter', String(w.duration_min)) : null}{w.exercises.length ? stat('Övningar', String(w.exercises.length)) : null}{sets ? stat('Set', String(sets)) : null}{vol ? stat('Volym kg', fmt(vol)) : null}{w.distance_km ? stat('Kilometer', fmt(w.distance_km, 2)) : null}</div>
-    {(pbs.length > 0 || medals.length > 0) && <ul className="sumwins">{pbs.map(t => <li key={t}>🏅 Nytt personbästa · {t}</li>)}{medals.map(([m, , l]) => <li key={m} style={{ color: MEDALS[l].c }}>★ Ny medalj · {m}: {MEDALS[l].n}</li>)}</ul>}
+    {(pbs.length > 0 || medals.length > 0 || newBadges.length > 0) && <ul className="sumwins">{newBadges.map(b => <li key={b.id}>🛡️ Nytt märke · {b.title}</li>)}{pbs.map(t => <li key={t}>🏅 Nytt personbästa · {t}</li>)}{medals.map(([m, , l]) => <li key={m} style={{ color: MEDALS[l].c }}>★ Ny medalj · {m}: {MEDALS[l].n}</li>)}</ul>}
     {w.exercises.length > 0 && <><h3 className="sect">Det här tränade du</h3><ul className="list plain sumex">{w.exercises.map((e, i) => <li key={i}><div className="row"><b>{e.name}</b><em>{e.sets.length} set</em></div><small className="muted">{e.sets.map(s => `${s.reps ?? '–'}×${s.weight ?? 0}`).join('  ·  ') || 'Inga set loggade'}</small></li>)}</ul></>}
     {w.exercises.length > 0 && <><h3 className="sect">Musklerna du tränade</h3><MuscleMap ws={after} idp="s" only={w} />
       {trained.size > 0 && <p className="muted small">{[...trained].join(', ')}</p>}</>}

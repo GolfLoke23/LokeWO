@@ -5,6 +5,7 @@ import { Icon, Head } from '../ui';
 const ITEMS: [string, string, string, string][] = [
   ['cal', 'cal', 'Kalender', 'Planera pass och dagar'],
   ['goals', 'goal', 'Mål', 'Vecko-, månads- och årsmål'],
+  ['badges', 'trophy', 'Prestationer', 'Märken och månadens utmaning'],
   ['compete', 'trophy', 'Tävla', 'Jämför träningsdagar med laget'],
   ['coach', 'coach', 'Coach', 'Råd och förslag på nästa vecka'],
   ['profile', 'me', 'Profil och inställningar', 'Konto, notiser, utseende och din data'],

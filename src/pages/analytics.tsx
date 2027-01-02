@@ -5,14 +5,17 @@ import { uid } from '../lib/store';
 import { PhoneCalendar } from '../phonecal';
 import { SESSION } from '../lib/types';
 import { addDays, buckets, fmt, iso, lifts, nice, parseDay, records, sum, today, volume, weekStart } from '../lib/stats';
+import { Area } from './dashboard';
 import { Bar, Bars, Card, Danger, Empty, Field, Form, Head, Icon, Line, Modal, Seg } from '../ui';
 
 export function Analytics({ app }: { app: App }) {
   const ws = app.data.workouts;
-  const [unit, setUnit] = useState<'week' | 'month'>('week'), [pick, setPick] = useState(''), [mode, setMode] = useState<'e1rm' | 'weight' | 'reps'>('e1rm');
+  const [unit, setUnit] = useState<'week' | 'month'>('week'), [pick, setPick] = useState(''), [range, setRange] = useState<'30' | '90' | 'all'>('all'), [mode, setMode] = useState<'e1rm' | 'weight' | 'reps'>('e1rm');
   const b = buckets(ws, unit, unit === 'week' ? 16 : 12), ls = lifts(ws), lift = ls.find(l => l.name === pick) || ls[0];
   const types = TYPES.map(t => ({ t, n: ws.filter(w => w.type === t).length })).filter(x => x.n).sort((a, c) => c.n - a.n);
   const series = (f: 'count' | 'volume' | 'distance' | 'minutes') => b.map(x => ({ label: (unit === 'week' ? 'Vecka från ' : '') + x.label, value: x[f] }));
+  const since = range === 'all' ? '' : addDays(today(), -Number(range)), hist = lift ? lift.history.filter(h => h.date >= since) : [];
+  const liftVol = lift ? ws.filter(w => w.date >= since).map(w => ({ date: w.date, v: sum(w.exercises.filter(e => e.name.trim().toLowerCase() === lift.name.toLowerCase()).flatMap(e => e.sets.map(x => (x.reps || 0) * (x.weight || 0)))) })).filter(x => x.v > 0).sort((a, c) => a.date.localeCompare(c.date)) : [];
   const year = today().slice(0, 4), yr = ws.filter(w => w.date.startsWith(year));
   return <>
     <Head eyebrow={`Statistik · ${year}`} strong={`${yr.length} pass.`} soft={`${new Set(yr.map(w => w.date)).size} aktiva dagar.`} sub={`${fmt(sum(yr.map(w => w.duration_min || 0)) / 60, 1)} timmar · ${fmt(sum(yr.map(volume)))} kg lyft · ${fmt(sum(yr.map(w => w.distance_km || 0)), 1)} km`}>
@@ -21,8 +24,12 @@ export function Analytics({ app }: { app: App }) {
       <Card title="Träningstid"><Bars data={series('minutes')} unit="min" /></Card><Card title="Sträcka"><Bars data={series('distance')} unit="km" /></Card></div>
     <div className="grid wide">
       <Card title="Styrkeutveckling" aside={lift && <><select value={lift.name} onChange={e => setPick(e.target.value)} aria-label="Övning">{ls.map(l => <option key={l.name}>{l.name}</option>)}</select><Seg value={mode} set={setMode} options={[['e1rm', 'Uppsk. 1RM'], ['weight', 'Tyngsta'], ['reps', 'Reps']]} /></>}>
-        {lift ? <Line data={lift.history.map(h => ({ label: nice(h.date, { day: 'numeric', month: 'short', year: '2-digit' }), value: h[mode] }))} unit={mode === 'reps' ? 'reps' : 'kg'} /> : <Empty title="Ingen styrkedata">Logga övningar med set och reps.</Empty>}
+        {lift ? <Line data={hist.map(h => ({ label: nice(h.date, { day: 'numeric', month: 'short', year: '2-digit' }), value: h[mode] }))} unit={mode === 'reps' ? 'reps' : 'kg'} /> : <Empty title="Ingen styrkedata">Logga övningar med set och reps.</Empty>}
+        <div className="rangebar"><Seg value={range} set={setRange} options={[['30', '30 dagar'], ['90', '90 dagar'], ['all', 'Allt']]} /></div>
         <p className="muted">Uppskattat maxlyft (1RM) räknas med Epleys formel, högst 12 reps.</p></Card>
+      {lift && <Card title={`${lift.name} · volym och rekord`}>
+        {liftVol.length > 1 ? <Area data={liftVol.map(x => ({ label: nice(x.date, { day: 'numeric', month: 'short' }), value: x.v }))} unit="kg" /> : <Empty title="För lite data">Minst två pass med övningen i perioden behövs för en kurva.</Empty>}
+        <div className="prtiles"><div><span>Tyngsta set någonsin</span><b>{fmt(lift.maxWeight, 1)} kg</b><small>{lift.maxWeightDate && nice(lift.maxWeightDate)}</small></div><div><span>Total volym i perioden</span><b>{fmt(sum(liftVol.map(x => x.v)))} kg</b><small>{liftVol.length} pass</small></div></div></Card>}
       <Card title="Per typ">{types.length ? <ul className="list plain">{types.map(x => <li key={x.t}><div className="row"><span>{TL[x.t]}</span><em>{x.n}</em></div><Bar pct={(x.n / types[0].n) * 100} /></li>)}</ul> : <Empty title="Inga pass än" />}</Card>
     </div>
     <div className="grid two">
