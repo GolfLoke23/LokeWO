@@ -70,23 +70,23 @@ const BACK: Part[] = [
 export const BACK_ONLY: string[] = [];
 const Shapes = ({ part }: { part: Part }) => part[2] ? <g dangerouslySetInnerHTML={{ __html: part[1] }} /> : <><g dangerouslySetInnerHTML={{ __html: part[1] }} /><g transform="translate(690 0) scale(-1 1)" dangerouslySetInnerHTML={{ __html: part[1] }} /></>;
 
-function Body({ view, best, hot }: { view: 'front' | 'back'; best: Record<string, number>; hot: Set<string> }) {
-  return <svg viewBox="0 0 680 1600" role="img" aria-label={view === 'front' ? 'Kroppens muskler, framsidan' : 'Kroppens muskler, baksidan'}>
-    <image href={view + '.jpg'} width="680" height="1600" />
-    {(view === 'front' ? FRONT : BACK).map(part => { const m = part[0], l = level(m, best[m] || 0); if (l < 0 && !hot.has(m)) return null;
-      const col = l >= 0 ? MEDALS[l].c : '#ff7a2f';
-      return <g key={m} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={col} stroke={col} strokeWidth="7" strokeOpacity=".9" fillOpacity=".6"><Shapes part={part} /></g>; })}
+function Body({ best, hot }: { best: Record<string, number>; hot: Set<string> }) {
+  return <svg viewBox="0 0 1360 1600" role="img" aria-label="Kroppens muskler, fram och bak">
+    {(['front', 'back'] as const).map((view, i) => <g key={view} transform={`translate(${i * 680} 0)`}>
+      <image href={view + '.jpg'} width="680" height="1600" />
+      {(view === 'front' ? FRONT : BACK).map(part => { const m = part[0], l = level(m, best[m] || 0); if (l < 0 && !hot.has(m)) return null;
+        const col = l >= 0 ? MEDALS[l].c : '#ff7a2f';
+        return <g key={m} className={'mus' + (hot.has(m) ? ' hot' : '')} fill={col} stroke={col} strokeWidth="7" strokeOpacity=".9" fillOpacity=".6"><Shapes part={part} /></g>; })}
+    </g>)}
   </svg>;
 }
 
 export function MuscleMap({ ws, idp = 'm' }: { ws: Workout[]; idp?: string }) {
-  const [side, setSide] = useState<'front' | 'back'>('front');
   const best = muscleBest(ws), since = addDays(today(), -6);
   const hot = new Set<string>(); ws.filter(w => w.date >= since).forEach(w => w.exercises.forEach(e => e.sets.length && musclesFor(e.name).forEach(m => hot.add(m))));
   const top = Object.keys(best).map(m => [m, level(m, best[m])] as const).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return <div className="mmap">
-    <div className="figs"><Body view={side} best={best} hot={hot} /></div>
-    <div className="sides" role="tablist">{([['front', 'Framsida'], ['back', 'Baksida']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={side === k} className={side === k ? 'on' : ''} onClick={() => setSide(k)}>{l}</button>)}</div>
+    <div className="figs"><Body best={best} hot={hot} /></div>
     <p className="muted small">{hot.size ? `Lyser: ${[...hot].join(', ').toLowerCase()} (tränat senaste 7 dagarna).` : 'Inget tränat de senaste 7 dagarna än.'}</p>
     {top.length > 0 && <div className="medals">{top.map(([m, l]) => <span key={m} style={{ borderColor: MEDALS[l].c, color: MEDALS[l].c }}>{m} · {MEDALS[l].n}</span>)}</div>}
   </div>;
