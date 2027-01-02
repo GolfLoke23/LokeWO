@@ -5,7 +5,7 @@ const P: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z', train: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12', stats: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', goal: 'M5 21V4h13l-3 4 3 4H5', coach: 'M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z', me: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
   trophy: 'M8 4h8v5a4 4 0 01-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8M10 17h4v3h-4z',
-  plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16', bell: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4', x: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7',
 };
 export const Icon = ({ n, s = 20 }: { n: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={P[n]} /></svg>;
 

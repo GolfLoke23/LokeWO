@@ -5,7 +5,8 @@ import { DESC, find } from '../lib/exercises';
 import { Picker } from '../picker';
 import { uid } from '../lib/store';
 import { fmt, lifts, nice, today, volume } from '../lib/stats';
-import { Card, Danger, Empty, Field, Form, Head, Icon, Modal } from '../ui';
+import { Card, Danger, Empty, Field, Form, Head, Icon, Modal, Seg } from '../ui';
+import { restSecs, setRestSecs, startRest } from '../rest';
 
 const num = (v: string) => (v === '' ? null : Number(v));
 const Num = ({ v, set, ...p }: any) => <input type="number" inputMode="decimal" min="0" step="any" value={v ?? ''} onChange={e => set(num(e.target.value))} {...p} />;
@@ -13,11 +14,11 @@ const Num = ({ v, set, ...p }: any) => <input type="number" inputMode="decimal" 
 export function WorkoutEditor({ app, initial, plan, close }: { app: App; initial?: Partial<Workout>; plan?: Plan; close: () => void }) {
   const [w, set] = useState<Workout>(() => ({ id: uid(), date: plan && plan.date <= today() ? plan.date : today(), type: plan?.type || app.data.profile.sports[0] || 'Strength', title: plan?.title || '', duration_min: null, distance_km: null, rpe: null, avg_hr: null, calories: null, notes: plan?.notes || '', ...structuredClone(initial || {}), exercises: structuredClone(initial?.exercises || []) }));
   const isEdit = app.data.workouts.some(x => x.id === w.id);
-  const [picking, setPicking] = useState(false), [info, setInfo] = useState(-1);
+  const [picking, setPicking] = useState(false), [info, setInfo] = useState(-1), [rest, setRest] = useState(String(restSecs()));
   const up = (p: Partial<Workout>) => set(o => ({ ...o, ...p }));
   const ex = (i: number, f: (e: Exercise) => void) => set(o => { const c = structuredClone(o); f(c.exercises[i]); return c });
   const recent = [...new Set([...app.data.workouts].sort((a, b) => b.date.localeCompare(a.date)).flatMap(x => x.exercises.map(e => e.name)))].slice(0, 15);
-  const addEx = (name: string) => set(o => ({ ...o, exercises: [...o.exercises, { name, sets: [{ reps: null, weight: null }] }] }));
+  const addEx = (name: string) => set(o => { const p = last(name); return { ...o, exercises: [...o.exercises, { name, sets: p && p.sets.length ? p.sets.map(s => ({ reps: s.reps, weight: s.weight })) : [{ reps: null, weight: null }] }] } });
   const last = (name: string) => [...app.data.workouts].sort((a, b) => b.date.localeCompare(a.date)).filter(x => x.id !== w.id).flatMap(x => x.exercises).find(e => e.name.trim().toLowerCase() === name.trim().toLowerCase());
   const submit = async () => {
     if (w.date > today()) throw new Error('Ett loggat pass kan inte ligga i framtiden. Planera det i kalendern.');
@@ -44,10 +45,14 @@ export function WorkoutEditor({ app, initial, plan, close }: { app: App; initial
         {prev && <small className="hint">Förra gången: {prev.sets.map(s => `${s.reps ?? '–'}×${s.weight ?? 0}`).join(', ')}</small>}
         {info === i && <p className="note">{DESC[e.name.toLowerCase()]}</p>}
         {find(e.name)?.group === 'Cardio' ? <small className="hint">Fyll i tid och sträcka högre upp.</small> : <>
-        <div className="setrow headrow"><span>Set</span><span>Reps</span><span>Vikt (kg)</span><span /></div>
-        {e.sets.map((s, j) => <div className="setrow" key={j}><span>{j + 1}</span><Num v={s.reps} aria-label="Reps" max="1000" set={(v: any) => ex(i, x => (x.sets[j].reps = v))} /><Num v={s.weight} aria-label="Vikt" max="2000" set={(v: any) => ex(i, x => (x.sets[j].weight = v))} /><button type="button" className="icon" aria-label="Ta bort set" onClick={() => ex(i, x => x.sets.splice(j, 1))}><Icon n="x" s={16} /></button></div>)}
-        <button type="button" className="link" onClick={() => ex(i, x => x.sets.push({ ...(x.sets[x.sets.length - 1] || { reps: null, weight: null }) }))}>+ Lägg till set</button></>}
+        <div className="setrow headrow"><span>Set</span><span>Förra</span><span>Reps</span><span>Vikt (kg)</span><span /></div>
+        {e.sets.map((s, j) => { const pv = prev ? (prev.sets[j] ?? prev.sets[prev.sets.length - 1]) : null; return <div className={'setrow' + (s.done ? ' done' : '')} key={j}><span>{j + 1}</span>
+          <button type="button" className="prevset" disabled={!pv} aria-label={pv ? `Kopiera förra gången: ${pv.reps ?? 0} reps, ${pv.weight ?? 0} kg` : 'Ingen tidigare data'} onClick={() => pv && ex(i, x => { x.sets[j].reps = pv.reps; x.sets[j].weight = pv.weight })}>{pv ? `${pv.reps ?? '–'}×${pv.weight ?? 0}` : '–'}</button>
+          <Num v={s.reps} aria-label={`Reps set ${j + 1}`} max="1000" onFocus={(e: any) => e.target.select()} set={(v: any) => ex(i, x => (x.sets[j].reps = v))} /><Num v={s.weight} aria-label={`Vikt set ${j + 1}`} max="2000" onFocus={(e: any) => e.target.select()} set={(v: any) => ex(i, x => (x.sets[j].weight = v))} />
+          <button type="button" className="tick" aria-pressed={!!s.done} aria-label={`Klart set ${j + 1}`} onClick={() => { const was = !!s.done; ex(i, x => { const t = x.sets[j]; t.done = !was; if (!was && pv) { if (t.reps == null) t.reps = pv.reps; if (t.weight == null) t.weight = pv.weight } }); if (!was) startRest() }}>✓</button></div> })}
+        <div className="btnrow"><button type="button" className="link" onClick={() => ex(i, x => x.sets.push({ reps: x.sets[x.sets.length - 1]?.reps ?? null, weight: x.sets[x.sets.length - 1]?.weight ?? null }))}>+ Lägg till set</button>{e.sets.length > 1 && <button type="button" className="link" onClick={() => ex(i, x => x.sets.pop())}>− Ta bort sista setet</button>}</div></>}
       </div> })}
+      {w.exercises.length > 0 && <Field label="Vila mellan set" wide><Seg value={rest} set={(v: string) => { setRest(v); setRestSecs(+v) }} options={[['0', 'Av'], ['60', '60 s'], ['90', '90 s'], ['120', '2 min'], ['180', '3 min']]} /></Field>}
       {picking ? <Picker recent={recent} chosen={w.exercises.map(e => e.name)} add={addEx} done={() => setPicking(false)} />
         : <button type="button" className="btn ghost block" onClick={() => setPicking(true)}>+ Lägg till övning</button>}
       <Field label="Anteckningar" wide><textarea rows={3} value={w.notes} maxLength={2000} onChange={e => up({ notes: e.target.value })} /></Field>

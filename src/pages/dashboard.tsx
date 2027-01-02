@@ -18,6 +18,13 @@ export function Dashboard({ app }: { app: App }) {
       soft={!ws.length ? 'Logga ditt första pass.' : left ? `${left} kvar.` : 'Målet nått.'}
       sub={ws.length ? `${ws.length} pass totalt · ${weekStreak(ws)} veckor i rad` : 'Alla siffror kommer från det du loggar.'}>
       <button className="btn" onClick={() => app.edit()}>Logga pass</button></Head>
+    <div className="grid two">
+      <Card title="Den här veckan" className="center-col"><Ring pct={profile.weekly_target ? cur.count / profile.weekly_target : 0} label={`${cur.count}/${profile.weekly_target}`} sub="pass" />
+        <div className="weekdots">{['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((l, i) => { const d = addDays(weekStart(today()), i); return <span key={i} className={(days[d] ? 'done ' : '') + (d === today() ? 'now' : '')}>{l}</span> })}</div></Card>
+      <Card title="Kommande" aside={<button className="link" onClick={() => app.go('cal')}>Kalender</button>}>{next.length ? <ul className="list">{next.map(p => <li key={p.id}><button onClick={() => app.go('cal')}><span><b>{p.title}</b><small>{nice(p.date)}{p.time ? ' ' + p.time + (p.end_time ? '–' + p.end_time : '') : ''} · {TL[p.type]}</small></span></button></li>)}</ul> : <Empty title="Ingen plan än"><button className="link" onClick={() => app.go('coach')}>Låt coachen föreslå nästa vecka</button></Empty>}</Card>
+    </div>
+    <Card title="Senaste passen" aside={<button className="link" onClick={() => app.go('train')}>Alla</button>}>{ws.length ? <ul className="list">{[...ws].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(w => <li key={w.id}><button onClick={() => app.edit(w)}><span><b>{w.title}</b><small>{nice(w.date)} · {TL[w.type]}</small></span><em>{volume(w) ? fmt(volume(w)) + ' kg' : w.distance_km ? fmt(w.distance_km, 1) + ' km' : w.duration_min ? w.duration_min + ' min' : ''}</em></button></li>)}</ul> : <Empty title="Inget loggat">Tryck + för att lägga till ett pass.</Empty>}</Card>
+    <details className="fold"><summary>Mer statistik och mål</summary>
     <div className="grid stats">
       <Stat label="Pass totalt" value={fmt(ws.length)} note={`${ws.filter(w => w.type === 'Strength').length} styrkepass`} />
       <Stat label="Volym i veckan" value={fmt(cur.volume)} unit="kg" note={`Förra veckan ${fmt(weeks[10].volume)} kg`} />
@@ -26,17 +33,15 @@ export function Dashboard({ app }: { app: App }) {
       <Stat label="Kalorier" value={kcal.length ? fmt(sum(kcal.map(w => w.calories!))) : '—'} unit="kcal" note={kcal.length ? 'Ifyllda, 28 dagar' : 'Fyll i när du loggar'} />
       <Stat label="Personbästa" value={fmt(pr.length)} note={pr[0] ? `Senast: ${pr[0].label}` : 'Inga än'} />
     </div>
-    <div className="grid wide">
+    <div className="grid one">
       <Card title="Utveckling, 12 veckor" aside={<Seg value={metric} set={setMetric} options={[['count', 'Pass'], ['volume', 'Volym'], ['minutes', 'Tid'], ['distance', 'Sträcka']]} />}>
         <Bars data={weeks.map(w => ({ label: 'Vecka från ' + w.label, value: w[metric] }))} unit={units[metric]} /></Card>
-      <Card title="Den här veckan" className="center-col"><Ring pct={profile.weekly_target ? cur.count / profile.weekly_target : 0} label={`${cur.count}/${profile.weekly_target}`} sub="pass" />
-        <div className="weekdots">{['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((l, i) => { const d = addDays(weekStart(today()), i); return <span key={i} className={(days[d] ? 'done ' : '') + (d === today() ? 'now' : '')}>{l}</span> })}</div></Card>
+
     </div>
     <Card title="Dagarna du tränat" aside={<span className="pill">Senaste året · minuter per dag</span>}><Heatmap days={days} today={today()} addDays={addDays} nice={nice} start={addDays(weekStart(today()), -52 * 7)} /></Card>
-    <div className="grid three">
-      <Card title="Senaste passen" aside={<button className="link" onClick={() => app.go('train')}>Alla</button>}>{ws.length ? <ul className="list">{[...ws].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(w => <li key={w.id}><button onClick={() => app.edit(w)}><span><b>{w.title}</b><small>{nice(w.date)} · {TL[w.type]}</small></span><em>{volume(w) ? fmt(volume(w)) + ' kg' : w.distance_km ? fmt(w.distance_km, 1) + ' km' : w.duration_min ? w.duration_min + ' min' : ''}</em></button></li>)}</ul> : <Empty title="Inget loggat">Tryck + för att lägga till ett pass.</Empty>}</Card>
-      <Card title="Kommande" aside={<button className="link" onClick={() => app.go('cal')}>Kalender</button>}>{next.length ? <ul className="list">{next.map(p => <li key={p.id}><button onClick={() => app.go('cal')}><span><b>{p.title}</b><small>{nice(p.date)}{p.time ? ' ' + p.time + (p.end_time ? '–' + p.end_time : '') : ''} · {TL[p.type]}</small></span></button></li>)}</ul> : <Empty title="Ingen plan än"><button className="link" onClick={() => app.go('coach')}>Låt coachen föreslå nästa vecka</button></Empty>}</Card>
+      <div className="grid two">
       <Card title="Mål" aside={<button className="link" onClick={() => app.go('goals')}>Hantera</button>}>{goals.length ? <ul className="list plain">{goals.slice(0, 4).map(g => { const p = goalProgress(g, ws); return <li key={g.id}><div className="row"><b>{g.title}</b><em>{p.pct}%</em></div><Bar pct={p.pct} /></li> })}</ul> : <Empty title="Inga mål än">Sätt ett för att följa hur långt du kommit.</Empty>}</Card>
-    </div>
+      </div>
+    </details>
   </>;
 }

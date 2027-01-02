@@ -9,6 +9,8 @@ import { Analytics, Calendar } from './pages/analytics';
 import { Goals, Coach } from './pages/goals';
 import { Profile, Auth } from './pages/profile';
 import { Compete } from './pages/compete';
+import { More } from './pages/more';
+import { RestBar } from './rest';
 
 export type App = {
   data: Data; cloud: Cloud | null;
@@ -16,9 +18,10 @@ export type App = {
   saveProfile: (p: Data['profile']) => Promise<void>; reload: () => Promise<void>;
   edit: (w?: Partial<Workout>, plan?: Plan) => void; go: (p: string) => void; toast: (m: string) => void;
 };
-const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['cal', 'cal', 'Kalender'], ['goal', 'goals', 'Mål'], ['trophy', 'compete', 'Tävla'], ['coach', 'coach', 'Coach'], ['me', 'profile', 'Profil']];
-const PAGES: any = { home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, compete: Compete, profile: Profile };
-const pageFromHash = () => { const h = location.hash.slice(1); return NAV.some(n => n[1] === h) || h === 'home' ? h : 'home' };
+const NAV: [string, string, string][] = [['home', 'home', 'Översikt'], ['train', 'train', 'Träning'], ['stats', 'stats', 'Statistik'], ['menu', 'more', 'Mer']];
+const SUB = ['cal', 'goals', 'compete', 'coach', 'profile'];
+const PAGES: any = { more: More, home: Dashboard, train: Training, stats: Analytics, cal: Calendar, goals: Goals, coach: Coach, compete: Compete, profile: Profile };
+const pageFromHash = () => { const h = location.hash.slice(1); return h in PAGES ? h : 'home' };
 
 const Scene = () => <svg className="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden>
   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="s0" /><stop offset=".62" className="s1" /><stop offset="1" className="s2" /></linearGradient>
@@ -67,8 +70,9 @@ function Root() {
   const initials = data.profile.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase() || 'JAG';
   return shell(<>
     <nav className="rail"><button className="avatar" onClick={() => go('profile')} aria-label="Ditt konto">{initials}</button>
-      {NAV.map(([icon, id, label]) => <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)} aria-label={label}><Icon n={icon} /><span>{label}</span></button>)}</nav>
-    <main key={page}>{!cloud && <button className="banner" onClick={() => go('profile')}>Sparas bara på den här enheten</button>}<Page app={app} /></main>
+      {NAV.map(([icon, id, label]) => <button key={id} className={page === id || (id === 'more' && SUB.includes(page)) ? 'on' : ''} onClick={() => go(id)} aria-label={label}><Icon n={icon} /><span>{label}</span></button>)}</nav>
+    <main key={page}>{!cloud && <button className="banner" onClick={() => go('profile')}>Sparas bara på den här enheten</button>}{SUB.includes(page) && <button className="link backlink" onClick={() => go('more')}>‹ Mer</button>}<Page app={app} /></main>
+    <RestBar />
     <button className="fab" onClick={() => app.edit()} aria-label="Logga pass"><Icon n="plus" s={26} /></button>
     {editor && <WorkoutEditor app={app} initial={editor.w} plan={editor.plan} close={() => setEditor(null)} />}
   </>);
